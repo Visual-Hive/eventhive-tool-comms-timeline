@@ -1,0 +1,1541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Communications Timeline</title>
+<style>
+/* ── Reset & Variables ─────────────────────────────────────────── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --primary:#7C3AED;
+  --primary-dark:#5B21B6;
+  --primary-light:#EDE9FE;
+  --surface:#FFFFFF;
+  --surface-2:#F9FAFB;
+  --surface-3:#F3F4F6;
+  --border:#E5E7EB;
+  --border-dark:#D1D5DB;
+  --text:#111827;
+  --text-2:#374151;
+  --text-3:#6B7280;
+  --text-4:#9CA3AF;
+  --radius:8px;
+  --radius-lg:12px;
+  --shadow:0 1px 3px rgba(0,0,0,.1),0 1px 2px rgba(0,0,0,.06);
+  --shadow-lg:0 4px 6px -1px rgba(0,0,0,.1),0 2px 4px -1px rgba(0,0,0,.06);
+  --shadow-xl:0 10px 25px -3px rgba(0,0,0,.1),0 4px 6px -2px rgba(0,0,0,.05);
+  /* Channel colours */
+  --ch-email:#3B82F6;
+  --ch-social:#8B5CF6;
+  --ch-press:#F59E0B;
+  --ch-internal:#6B7280;
+  --ch-sms:#06B6D4;
+  --ch-newsletter:#10B981;
+  --ch-website:#EF4444;
+  --ch-push:#F97316;
+  --ch-other:#EC4899;
+  /* Status colours */
+  --st-draft:#9CA3AF;
+  --st-review:#F59E0B;
+  --st-approved:#3B82F6;
+  --st-sent:#10B981;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--surface-2);color:var(--text);font-size:14px;line-height:1.5;min-height:100vh}
+a{color:var(--primary);text-decoration:none}
+button{cursor:pointer;font-family:inherit;font-size:inherit}
+input,textarea,select{font-family:inherit;font-size:inherit}
+
+/* ── Layout ─────────────────────────────────────────────────────── */
+#app{display:flex;flex-direction:column;height:100vh;overflow:hidden}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:0 16px;display:flex;align-items:center;gap:12px;flex-shrink:0;min-height:56px;flex-wrap:wrap}
+.topbar-logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;color:var(--text);white-space:nowrap}
+.topbar-logo .logo-icon{width:28px;height:28px;background:var(--primary);border-radius:6px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px}
+.topbar-event{font-size:12px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px}
+.topbar-spacer{flex:1}
+.topbar-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.nav-tabs{background:var(--surface);border-bottom:1px solid var(--border);display:flex;padding:0 16px;overflow-x:auto;flex-shrink:0;scrollbar-width:none}
+.nav-tabs::-webkit-scrollbar{display:none}
+.nav-tab{padding:10px 14px;border-bottom:2px solid transparent;font-size:13px;font-weight:500;color:var(--text-3);white-space:nowrap;background:none;border-top:none;border-left:none;border-right:none;cursor:pointer;transition:color .15s,border-color .15s}
+.nav-tab:hover{color:var(--text)}
+.nav-tab.active{color:var(--primary);border-bottom-color:var(--primary)}
+.content{flex:1;overflow:auto;padding:16px}
+
+/* ── Buttons ─────────────────────────────────────────────────────── */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:var(--radius);font-weight:500;font-size:13px;border:none;transition:all .15s;white-space:nowrap}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover{background:var(--primary-dark)}
+.btn-ghost{background:transparent;color:var(--text-2);border:1px solid var(--border)}
+.btn-ghost:hover{background:var(--surface-3)}
+.btn-danger{background:#FEF2F2;color:#DC2626;border:1px solid #FCA5A5}
+.btn-danger:hover{background:#FEE2E2}
+.btn-sm{padding:4px 10px;font-size:12px}
+.btn-xs{padding:2px 7px;font-size:11px;border-radius:4px}
+.btn-icon{padding:6px;background:transparent;border:1px solid var(--border);border-radius:var(--radius);color:var(--text-3)}
+.btn-icon:hover{background:var(--surface-3);color:var(--text)}
+
+/* ── Cards ───────────────────────────────────────────────────────── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px;box-shadow:var(--shadow)}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.card-title{font-size:15px;font-weight:600;color:var(--text)}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:16px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px;text-align:center}
+.stat-num{font-size:26px;font-weight:700;color:var(--primary)}
+.stat-label{font-size:11px;color:var(--text-3);margin-top:2px}
+
+/* ── Badges & Chips ──────────────────────────────────────────────── */
+.badge{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.3px}
+.badge-draft{background:#F3F4F6;color:#6B7280}
+.badge-review{background:#FFFBEB;color:#B45309}
+.badge-approved{background:#EFF6FF;color:#1D4ED8}
+.badge-sent{background:#ECFDF5;color:#047857}
+.type-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600;color:#fff}
+
+/* ── Filter Bar ──────────────────────────────────────────────────── */
+.filter-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.filter-bar select,.filter-bar input{padding:6px 10px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);color:var(--text);font-size:13px}
+.filter-bar select:focus,.filter-bar input:focus{outline:none;border-color:var(--primary)}
+
+/* ── List View ───────────────────────────────────────────────────── */
+.comms-table{width:100%;border-collapse:collapse}
+.comms-table th{text-align:left;padding:8px 10px;font-size:11px;font-weight:600;color:var(--text-3);text-transform:uppercase;letter-spacing:.5px;border-bottom:2px solid var(--border);background:var(--surface-3)}
+.comms-table td{padding:10px 10px;border-bottom:1px solid var(--border);vertical-align:middle}
+.comms-table tr:hover td{background:var(--surface-2)}
+.comms-table tr:last-child td{border-bottom:none}
+.item-title{font-weight:500;color:var(--text)}
+.item-subject{font-size:12px;color:var(--text-3);margin-top:2px}
+.channel-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:4px;flex-shrink:0}
+.overdue-row td{background:#FFF5F5 !important}
+.overdue-row:hover td{background:#FEE2E2 !important}
+
+/* ── Calendar ────────────────────────────────────────────────────── */
+.cal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.cal-title{font-size:17px;font-weight:700;color:var(--text)}
+.cal-nav{display:flex;gap:6px;align-items:center}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;background:var(--border)}
+.cal-day-header{background:var(--surface-3);padding:6px;text-align:center;font-size:11px;font-weight:600;color:var(--text-3);text-transform:uppercase;letter-spacing:.5px}
+.cal-cell{background:var(--surface);padding:4px;min-height:80px;cursor:pointer;transition:background .1s;border:none;text-align:left;font-family:inherit;position:relative}
+.cal-cell:hover{background:#F5F3FF}
+.cal-cell.other-month .cal-date{color:var(--text-4)}
+.cal-cell.other-month{background:#FAFAFA}
+.cal-cell.today{background:#F5F3FF}
+.cal-cell.today .cal-date{background:var(--primary);color:#fff;border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-weight:700}
+.cal-cell.selected{background:var(--primary-light)}
+.cal-date{font-size:12px;font-weight:600;color:var(--text);width:22px;height:22px;display:flex;align-items:center;justify-content:center;margin-bottom:2px}
+.cal-chips{display:flex;flex-direction:column;gap:1px}
+.cal-chip{font-size:10px;padding:1px 4px;border-radius:3px;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;font-weight:500}
+.cal-more{font-size:10px;color:var(--text-3);padding:1px 4px;cursor:pointer}
+.cal-more:hover{color:var(--primary)}
+
+/* Week view */
+.week-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:12px}
+.week-day-col{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:8px;min-height:200px}
+.week-day-header{text-align:center;margin-bottom:8px}
+.week-day-name{font-size:11px;color:var(--text-3);font-weight:600;text-transform:uppercase}
+.week-day-date{font-size:20px;font-weight:700;color:var(--text)}
+.week-day-col.today-col{border-color:var(--primary);background:#F5F3FF}
+.week-day-col.today-col .week-day-date{color:var(--primary)}
+.week-item{background:var(--surface-2);border:1px solid var(--border);border-radius:5px;padding:6px 7px;margin-bottom:4px;cursor:pointer;transition:box-shadow .1s;border-left:3px solid var(--ch-email)}
+.week-item:hover{box-shadow:var(--shadow)}
+.week-item-title{font-size:12px;font-weight:500;color:var(--text);line-height:1.3}
+.week-item-meta{font-size:10px;color:var(--text-3);margin-top:2px}
+
+/* Day Panel */
+.day-panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px;margin-top:12px}
+.day-panel-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.day-panel-title{font-weight:700;font-size:15px;color:var(--text)}
+
+/* ── Segment Journey ─────────────────────────────────────────────── */
+.journey-row{display:flex;flex-direction:column;gap:4px;margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--border)}
+.journey-seg-name{font-weight:600;font-size:13px;color:var(--text);margin-bottom:6px}
+.journey-timeline{display:flex;flex-wrap:wrap;gap:6px;padding-left:8px;border-left:3px solid var(--border)}
+
+/* ── Templates ───────────────────────────────────────────────────── */
+.template-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.template-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px;transition:box-shadow .15s}
+.template-card:hover{box-shadow:var(--shadow-lg)}
+.template-card-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:6px}
+.template-card-title{font-weight:600;font-size:13px;color:var(--text)}
+.template-card-channel{font-size:11px;color:var(--text-3);margin-bottom:6px}
+.template-card-subject{font-size:12px;color:var(--text-2);background:var(--surface-2);padding:5px 8px;border-radius:5px;border:1px solid var(--border);font-style:italic;margin-bottom:8px}
+.template-body-preview{font-size:11px;color:var(--text-3);line-height:1.6;max-height:60px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical}
+.merge-field{display:inline-block;background:#EDE9FE;color:var(--primary);padding:0 4px;border-radius:3px;font-size:10px;font-weight:600;font-family:monospace;margin:1px}
+
+/* ── Approval Pipeline ───────────────────────────────────────────── */
+.pipeline-bar{display:flex;gap:0;margin-bottom:20px;border-radius:var(--radius-lg);overflow:hidden;height:40px}
+.pipeline-seg{display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;font-weight:600;color:#fff;transition:flex .3s;min-width:60px}
+.pipeline-seg.draft{background:var(--st-draft)}
+.pipeline-seg.review{background:var(--st-review)}
+.pipeline-seg.approved{background:var(--st-approved)}
+.pipeline-seg.sent{background:var(--st-sent)}
+.approval-col{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.approval-lane{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:12px;min-height:120px}
+.approval-lane-header{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between}
+.approval-item{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:10px;margin-bottom:6px;cursor:pointer}
+.approval-item:hover{box-shadow:var(--shadow)}
+.approval-item-title{font-size:12px;font-weight:500;color:var(--text);margin-bottom:4px}
+.approval-item-date{font-size:11px;color:var(--text-3)}
+.approval-item-overdue{border-color:#FCA5A5;background:#FFF5F5}
+.overdue-tag{font-size:10px;background:#FEE2E2;color:#DC2626;padding:1px 5px;border-radius:3px;font-weight:600}
+
+/* ── Suggestions Panel ───────────────────────────────────────────── */
+.suggestions-panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px;margin-bottom:16px}
+.suggestions-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.suggestion-item{background:#FFFBEB;border:1px solid #FDE68A;border-radius:var(--radius);padding:10px 12px;margin-bottom:6px;display:flex;align-items:center;gap:10px}
+.suggestion-icon{font-size:18px;flex-shrink:0}
+.suggestion-text{flex:1}
+.suggestion-title{font-size:12px;font-weight:600;color:var(--text)}
+.suggestion-desc{font-size:11px;color:var(--text-3);margin-top:2px}
+.suggestion-actions{display:flex;gap:4px;flex-shrink:0}
+.no-suggestions{text-align:center;padding:20px;color:var(--text-3);font-size:13px}
+
+/* ── Segment Manager ─────────────────────────────────────────────── */
+.segment-list{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
+.segment-item{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px;display:flex;align-items:center;gap:10px}
+.segment-colour{width:14px;height:14px;border-radius:50%;flex-shrink:0}
+.segment-name{font-weight:500;font-size:13px;flex:1;color:var(--text)}
+.segment-count{font-size:12px;color:var(--text-3);margin-right:4px}
+.segment-default-tag{font-size:10px;background:var(--surface-3);color:var(--text-3);padding:1px 6px;border-radius:3px}
+
+/* ── Modal ───────────────────────────────────────────────────────── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal{background:var(--surface);border-radius:var(--radius-lg);box-shadow:var(--shadow-xl);width:100%;max-width:600px;max-height:90vh;overflow-y:auto}
+.modal-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--surface);z-index:1}
+.modal-title{font-size:16px;font-weight:700;color:var(--text)}
+.modal-body{padding:20px}
+.modal-footer{padding:14px 20px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end;position:sticky;bottom:0;background:var(--surface)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-row.single{grid-template-columns:1fr}
+.form-group{margin-bottom:14px}
+.form-label{display:block;font-size:12px;font-weight:600;color:var(--text-2);margin-bottom:5px}
+.form-label .required{color:#EF4444}
+.form-input,.form-select,.form-textarea{width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);color:var(--text);transition:border-color .15s}
+.form-input:focus,.form-select:focus,.form-textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 2px rgba(124,58,237,.1)}
+.form-textarea{resize:vertical;min-height:80px}
+.form-hint{font-size:11px;color:var(--text-3);margin-top:4px}
+.segment-checkboxes{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.seg-check{display:flex;align-items:center;gap:5px;padding:4px 8px;border:1px solid var(--border);border-radius:20px;cursor:pointer;font-size:12px;user-select:none;transition:all .15s}
+.seg-check input{display:none}
+.seg-check.checked{border-color:var(--primary);background:var(--primary-light);color:var(--primary);font-weight:600}
+.status-flow{display:flex;gap:6px;margin-top:4px;flex-wrap:wrap}
+.status-btn{padding:6px 12px;border-radius:20px;border:2px solid transparent;font-size:12px;font-weight:600;cursor:pointer;transition:all .15s}
+.status-btn.draft{background:#F3F4F6;color:#6B7280;border-color:#D1D5DB}
+.status-btn.review{background:#FFFBEB;color:#B45309;border-color:#FDE68A}
+.status-btn.approved{background:#EFF6FF;color:#1D4ED8;border-color:#BFDBFE}
+.status-btn.sent{background:#ECFDF5;color:#047857;border-color:#A7F3D0}
+.status-btn.active{transform:scale(1.05);box-shadow:0 0 0 2px currentColor}
+
+/* ── Status Log ──────────────────────────────────────────────────── */
+.status-log{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius);padding:10px;margin-top:8px}
+.status-log-title{font-size:11px;font-weight:600;color:var(--text-3);margin-bottom:6px}
+.status-log-entry{font-size:11px;color:var(--text-3);padding:2px 0;display:flex;align-items:center;gap:6px}
+.status-log-entry::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--border-dark);flex-shrink:0}
+
+/* ── Empty State ─────────────────────────────────────────────────── */
+.empty{text-align:center;padding:40px 20px;color:var(--text-3)}
+.empty-icon{font-size:40px;margin-bottom:10px}
+.empty-title{font-size:15px;font-weight:600;color:var(--text);margin-bottom:4px}
+.empty-desc{font-size:13px;color:var(--text-3);max-width:340px;margin:0 auto 16px}
+
+/* ── Toast ───────────────────────────────────────────────────────── */
+.toast-container{position:fixed;bottom:20px;right:20px;z-index:200;display:flex;flex-direction:column;gap:6px}
+.toast{background:#1F2937;color:#fff;padding:10px 16px;border-radius:var(--radius);font-size:13px;box-shadow:var(--shadow-xl);animation:toastIn .2s ease;max-width:320px}
+@keyframes toastIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── Print ───────────────────────────────────────────────────────── */
+@media print{
+  .topbar,.nav-tabs,.filter-bar,.btn,.topbar-actions,.suggestions-panel,.day-panel,#suggestions-btn{display:none!important}
+  .content{padding:0;overflow:visible}
+  .cal-grid{page-break-inside:avoid}
+  body{background:#fff}
+  .card{box-shadow:none;border:1px solid #ddd}
+}
+
+/* ── Responsive ──────────────────────────────────────────────────── */
+@media(max-width:640px){
+  .form-row{grid-template-columns:1fr}
+  .approval-col{grid-template-columns:1fr 1fr}
+  .cal-grid{font-size:11px}
+  .cal-cell{min-height:60px}
+  .week-grid{grid-template-columns:repeat(3,1fr)}
+  .stat-grid{grid-template-columns:repeat(2,1fr)}
+  .template-grid{grid-template-columns:1fr}
+  .topbar{gap:8px}
+}
+@media(max-width:420px){
+  .week-grid{grid-template-columns:1fr 1fr}
+  .approval-col{grid-template-columns:1fr}
+  .cal-chip{display:none}
+  .cal-more{display:block}
+}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <!-- Top Bar -->
+  <div class="topbar">
+    <div class="topbar-logo">
+      <div class="logo-icon">📡</div>
+      <span id="toolTitle">Comms Timeline</span>
+    </div>
+    <div class="topbar-event" id="eventLabel">My Event</div>
+    <div class="topbar-spacer"></div>
+    <div class="topbar-actions">
+      <button class="btn btn-ghost btn-sm" id="suggestions-btn" onclick="toggleSuggestions()">💡 Suggestions <span id="suggestion-count" class="badge badge-review" style="display:none"></span></button>
+      <button class="btn btn-ghost btn-sm" onclick="exportCSV()">↓ CSV</button>
+      <button class="btn btn-ghost btn-sm" onclick="window.print()">🖨 Print</button>
+      <button class="btn btn-primary btn-sm" onclick="openCommsModal()">+ Add Comms</button>
+    </div>
+  </div>
+
+  <!-- Nav Tabs -->
+  <div class="nav-tabs">
+    <button class="nav-tab active" data-tab="calendar" onclick="switchTab('calendar')">📅 Calendar</button>
+    <button class="nav-tab" data-tab="list" onclick="switchTab('list')">📋 List</button>
+    <button class="nav-tab" data-tab="approval" onclick="switchTab('approval')">✅ Approval</button>
+    <button class="nav-tab" data-tab="templates" onclick="switchTab('templates')">📝 Templates</button>
+    <button class="nav-tab" data-tab="segments" onclick="switchTab('segments')">👥 Segments</button>
+  </div>
+
+  <!-- Content -->
+  <div class="content" id="mainContent"></div>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- Comms Modal -->
+<div class="modal-overlay" id="commsModal" style="display:none" onclick="handleOverlayClick(event,'commsModal')">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <span class="modal-title" id="commsModalTitle">Add Communication</span>
+      <button class="btn-icon" onclick="closeModal('commsModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Title <span class="required">*</span></label>
+          <input class="form-input" id="f_title" placeholder="e.g. Speaker Announcement — Keynote">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Type <span class="required">*</span></label>
+          <select class="form-select" id="f_type" onchange="updateChannelSuggestion()">
+            <option value="email">Email</option>
+            <option value="social">Social Media</option>
+            <option value="press">Press Release</option>
+            <option value="internal">Internal</option>
+            <option value="sms">SMS</option>
+            <option value="newsletter">Newsletter</option>
+            <option value="website">Website</option>
+            <option value="push">App Push</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Channel</label>
+          <input class="form-input" id="f_channel" placeholder="e.g. LinkedIn, Mailchimp">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Owner / Author</label>
+          <input class="form-input" id="f_owner" placeholder="e.g. Sarah Jones">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Scheduled Date <span class="required">*</span></label>
+          <input class="form-input" type="date" id="f_date">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Scheduled Time</label>
+          <input class="form-input" type="time" id="f_time">
+        </div>
+      </div>
+      <div class="form-group form-row single">
+        <div>
+          <label class="form-label">Subject Line</label>
+          <input class="form-input" id="f_subject" placeholder="e.g. Exciting speaker announcement for {{eventName}}">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Content Notes / Body</label>
+        <textarea class="form-textarea" id="f_body" rows="3" placeholder="Key messages, call-to-action, links…"></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Attachment Notes</label>
+        <input class="form-input" id="f_attachments" placeholder="e.g. Speaker headshot, event banner (text note only)">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Audience Segments</label>
+        <div class="segment-checkboxes" id="segmentCheckboxes"></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Approval Status</label>
+        <div class="status-flow" id="statusFlow">
+          <button class="status-btn draft" data-status="draft" onclick="setModalStatus('draft')">Draft</button>
+          <button class="status-btn review" data-status="review" onclick="setModalStatus('review')">In Review</button>
+          <button class="status-btn approved" data-status="approved" onclick="setModalStatus('approved')">Approved</button>
+          <button class="status-btn sent" data-status="sent" onclick="setModalStatus('sent')">Sent ✓</button>
+        </div>
+      </div>
+      <div id="statusLogContainer" style="display:none"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-danger btn-sm" id="deleteCommsBtn" onclick="deleteCurrentComms()" style="display:none;margin-right:auto">🗑 Delete</button>
+      <button class="btn btn-ghost" onclick="closeModal('commsModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveComms()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Segment Modal -->
+<div class="modal-overlay" id="segmentModal" style="display:none" onclick="handleOverlayClick(event,'segmentModal')">
+  <div class="modal" style="max-width:440px" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <span class="modal-title" id="segModalTitle">Add Segment</span>
+      <button class="btn-icon" onclick="closeModal('segmentModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Segment Name <span class="required">*</span></label>
+        <input class="form-input" id="seg_name" placeholder="e.g. VIP Delegates">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <input class="form-input" id="seg_desc" placeholder="Who is this audience?">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Colour</label>
+        <input type="color" id="seg_color" value="#7C3AED" style="width:48px;height:32px;border:1px solid var(--border);border-radius:var(--radius);padding:2px;cursor:pointer">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-danger btn-sm" id="deleteSegBtn" onclick="deleteCurrentSegment()" style="display:none;margin-right:auto">🗑 Delete</button>
+      <button class="btn btn-ghost" onclick="closeModal('segmentModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveSegment()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Template Modal -->
+<div class="modal-overlay" id="templateModal" style="display:none" onclick="handleOverlayClick(event,'templateModal')">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <span class="modal-title" id="tplModalTitle">Add Template</span>
+      <button class="btn-icon" onclick="closeModal('templateModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Template Name <span class="required">*</span></label>
+          <input class="form-input" id="tpl_name" placeholder="e.g. Speaker Announcement">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Channel / Type</label>
+          <select class="form-select" id="tpl_channel">
+            <option value="email">Email</option>
+            <option value="social">Social Media</option>
+            <option value="press">Press Release</option>
+            <option value="internal">Internal</option>
+            <option value="newsletter">Newsletter</option>
+            <option value="sms">SMS</option>
+            <option value="website">Website</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Default Audience</label>
+        <input class="form-input" id="tpl_audience" placeholder="e.g. All Delegates">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Subject Template</label>
+        <input class="form-input" id="tpl_subject" placeholder="e.g. Announcing {speakerName} at {eventName}">
+        <div class="form-hint">Use {eventName}, {speakerName}, {sponsorName}, {date}, {daysToGo}</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Body Template</label>
+        <textarea class="form-textarea" id="tpl_body" rows="5" placeholder="We’re thrilled to announce…"></textarea>
+      </div>
+      <div class="form-hint" style="margin-bottom:10px">
+        Available merge fields:
+        <span class="merge-field">{eventName}</span>
+        <span class="merge-field">{speakerName}</span>
+        <span class="merge-field">{sponsorName}</span>
+        <span class="merge-field">{date}</span>
+        <span class="merge-field">{venue}</span>
+        <span class="merge-field">{daysToGo}</span>
+        <span class="merge-field">{regLink}</span>
+        <span class="merge-field">{companyName}</span>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-danger btn-sm" id="deleteTplBtn" onclick="deleteCurrentTemplate()" style="display:none;margin-right:auto">🗑 Delete</button>
+      <button class="btn btn-ghost" onclick="closeModal('templateModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveTemplate()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════
+// CONFIG
+// ════════════════════════════════════════════════════════
+const RAW_CONFIG = typeof EVENTHIVE_CONFIG !== 'undefined' ? EVENTHIVE_CONFIG : {};
+const CFG = {
+  eventName: RAW_CONFIG.eventName || '{{config.eventName}}' || 'My Event',
+  eventDate: RAW_CONFIG.eventDate || '{{config.eventDate}}' || '',
+  eventSlug: RAW_CONFIG.eventSlug || '{{config.eventSlug}}' || 'my-event',
+  primaryColor: RAW_CONFIG.primaryColor || '{{config.primaryColor}}' || '#7C3AED',
+  companyName: RAW_CONFIG.companyName || '{{config.companyName}}' || 'My Organisation',
+  defaultChannels: RAW_CONFIG.defaultChannels || ['Email','Social Media','Press Release','Internal','SMS','Newsletter','Website','App Push']
+};
+// Sanitise template strings that weren’t replaced
+for(const k in CFG){if(typeof CFG[k]==='string'&&CFG[k].startsWith('{{'))CFG[k]=({eventName:'My Event',eventDate:'',eventSlug:'my-event',primaryColor:'#7C3AED',companyName:'My Organisation'})[k]||'';}
+document.documentElement.style.setProperty('--primary', CFG.primaryColor);
+document.documentElement.style.setProperty('--primary-dark', shadeColor(CFG.primaryColor,-20));
+document.documentElement.style.setProperty('--primary-light', shadeColor(CFG.primaryColor,90));
+document.getElementById('eventLabel').textContent = CFG.eventName + (CFG.eventDate ? ' · ' + CFG.eventDate : '');
+document.getElementById('toolTitle').textContent = 'Comms Timeline';
+document.title = 'Comms Timeline — ' + CFG.eventName;
+
+function shadeColor(hex,pct){
+  hex=hex.replace('#','');
+  const num=parseInt(hex,16);
+  let r=(num>>16)+Math.round(2.55*pct),g=((num>>8)&0xFF)+Math.round(2.55*pct),b=(num&0xFF)+Math.round(2.55*pct);
+  r=Math.max(0,Math.min(255,r));g=Math.max(0,Math.min(255,g));b=Math.max(0,Math.min(255,b));
+  return '#'+((1<<24)|(r<<16)|(g<<8)|b).toString(16).slice(1);
+}
+
+// ════════════════════════════════════════════════════════
+// STORAGE
+// ════════════════════════════════════════════════════════
+const LS_KEY = `eventhive_comms_timeline`;
+
+function loadData(){
+  try{ return JSON.parse(localStorage.getItem(LS_KEY)||'{}'); }catch{ return {}; }
+}
+function saveData(d){ localStorage.setItem(LS_KEY,JSON.stringify(d)); }
+
+function getComms(){ return loadData().comms||[]; }
+function getSegments(){ return loadData().segments||DEFAULT_SEGMENTS; }
+function getTemplates(){ return loadData().templates||[]; }
+
+function setComms(list){ const d=loadData(); d.comms=list; saveData(d); }
+function setSegments(list){ const d=loadData(); d.segments=list; saveData(d); }
+function setTemplates(list){ const d=loadData(); d.templates=list; saveData(d); }
+
+// ════════════════════════════════════════════════════════
+// DEFAULTS
+// ════════════════════════════════════════════════════════
+const DEFAULT_SEGMENTS = [
+  {id:'all-delegates',name:'All Delegates',description:'All registered attendees',colour:'#3B82F6',isDefault:true},
+  {id:'vip',name:'VIP',description:'VIP & premium ticket holders',colour:'#F59E0B',isDefault:true},
+  {id:'speakers',name:'Speakers',description:'Confirmed speakers & panellists',colour:'#8B5CF6',isDefault:true},
+  {id:'sponsors',name:'Sponsors',description:'Event sponsors & exhibitors',colour:'#10B981',isDefault:true},
+  {id:'media',name:'Media',description:'Press, journalists & bloggers',colour:'#06B6D4',isDefault:true},
+  {id:'internal',name:'Internal Team',description:'Staff & volunteers',colour:'#6B7280',isDefault:true}
+];
+
+const DEFAULT_TEMPLATES = [
+  {id:'tpl-speaker-announce',name:'Speaker Announcement',channel:'email',defaultAudience:'All Delegates',subjectTemplate:'🎤 Announcing {speakerName} at {eventName}',bodyTemplate:'We\'re thrilled to announce that {speakerName} will be joining us at {eventName}!\n\n{speakerName} brings incredible expertise to our stage. Head to {regLink} to secure your place and hear them speak in person.\n\nWe can\'t wait to see you there.\n\nThe {companyName} Team'},
+  {id:'tpl-sponsor-reveal',name:'Sponsor Reveal',channel:'email',defaultAudience:'All Delegates',subjectTemplate:'Meet our {sponsorName} sponsor for {eventName}',bodyTemplate:'We\'re proud to welcome {sponsorName} as a headline sponsor of {eventName}!\n\n{sponsorName} share our commitment to excellence and innovation.\n\nRegister now at {regLink} — spaces are limited.\n\n{companyName}'},
+  {id:'tpl-early-bird',name:'Early Bird Reminder',channel:'email',defaultAudience:'All Delegates',subjectTemplate:'⏰ Early bird closes in {daysToGo} days — {eventName}',bodyTemplate:'This is your last chance to grab early bird tickets for {eventName}!\n\nEarly bird pricing ends on {date}. Save your place today at {regLink}.\n\nDon\'t miss out — {companyName}'},
+  {id:'tpl-reg-open',name:'Registration Opens',channel:'email',defaultAudience:'All Delegates',subjectTemplate:'🎉 Registration is now open for {eventName}',bodyTemplate:'We\'re thrilled to announce that registration is now open for {eventName} — taking place on {date}.\n\nSpaces are limited. Reserve yours now at {regLink}.\n\n{companyName}'},
+  {id:'tpl-t30',name:'T-30 Countdown',channel:'email',defaultAudience:'All Delegates',subjectTemplate:'30 days to go! {eventName} is almost here',bodyTemplate:'Just 30 days until {eventName}!\n\nHere\'s what to look forward to: [programme highlights].\n\nNot registered yet? Last chance at {regLink}.\n\n{companyName}'},
+  {id:'tpl-t14',name:'T-14 Countdown',channel:'email',defaultAudience:'All Delegates',subjectTemplate:'Two weeks to go — {eventName} speaker preview inside',bodyTemplate:'Two weeks until {eventName} kicks off! Here\'s a sneak peek at our full speaker lineup: [speakers].\n\nFull programme available at {regLink}.\n\n{companyName}'},
+  {id:'tpl-t7',name:'T-7 Countdown',channel:'email',defaultAudience:'All Delegates',subjectTemplate:'One week to go — {eventName} essentials',bodyTemplate:'One week to go! Here\'s everything you need to know for {eventName}: [venue, parking, schedule, app link].\n\nQuestions? Reply to this email.\n\n{companyName}'},
+  {id:'tpl-t1',name:'Day Before',channel:'email',defaultAudience:'All Delegates',subjectTemplate:'See you tomorrow at {eventName} 🎉',bodyTemplate:'Tomorrow is the day! {eventName} starts bright and early. Your ticket is attached.\n\nVenue: [venue address]\nDoors open: [time]\n\nCan\'t wait to see you! — {companyName}'},
+  {id:'tpl-post-event',name:'Post-Event Thank You',channel:'email',defaultAudience:'All Delegates',subjectTemplate:'Thank you for joining {eventName}',bodyTemplate:'Thank you so much for joining us at {eventName}! We hope you had an incredible experience.\n\n[Recordings / resources link]\n\nWe\'d love your feedback: [survey link]\n\nUntil next time — {companyName}'},
+  {id:'tpl-social-announce',name:'Social — Event Announcement',channel:'social',defaultAudience:'All Delegates',subjectTemplate:'Big news! {eventName} registration is now open',bodyTemplate:'🚀 We\'re thrilled to announce {eventName} — the [industry] event of the year!\n\n📅 {date}\n📍 [Venue]\n🎟 Grab your tickets: {regLink}\n\n#EventName #Industry'},
+  {id:'tpl-press',name:'Press Release Template',channel:'press',defaultAudience:'Media',subjectTemplate:'PRESS RELEASE: {companyName} Announces {eventName}',bodyTemplate:'FOR IMMEDIATE RELEASE\n\n{companyName} Announces {eventName} — [tagline]\n\n[City], {date} — {companyName} today announced the launch of {eventName}, taking place at [venue].\n\n[Body copy…]\n\nFor press enquiries contact: [press contact]\n\n###'}
+];
+
+// ════════════════════════════════════════════════════════
+// CHANNEL COLOURS
+// ════════════════════════════════════════════════════════
+const CHANNEL_COLOURS = {
+  email:'#3B82F6',social:'#8B5CF6',press:'#F59E0B',internal:'#6B7280',
+  sms:'#06B6D4',newsletter:'#10B981',website:'#EF4444',push:'#F97316',other:'#EC4899'
+};
+const CHANNEL_LABELS = {
+  email:'Email',social:'Social',press:'Press',internal:'Internal',
+  sms:'SMS',newsletter:'Newsletter',website:'Website',push:'Push',other:'Other'
+};
+
+function channelColor(type){ return CHANNEL_COLOURS[type]||CHANNEL_COLOURS.other; }
+function channelLabel(type){ return CHANNEL_LABELS[type]||type; }
+
+// ════════════════════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════════════════════
+let currentTab = 'calendar';
+let calMode = 'month'; // 'month' or 'week'
+let calDate = new Date();
+calDate.setDate(1);
+let selectedDate = null;
+let editingCommsId = null;
+let editingSegId = null;
+let editingTplId = null;
+let currentModalStatus = 'draft';
+let listFilters = {type:'',status:'',segment:'',q:''};
+let showSuggestions = false;
+let suggestions = [];
+let dismissedSuggestions = new Set();
+
+// ════════════════════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════════════════════
+function init(){
+  // Ensure defaults exist
+  const d = loadData();
+  if(!d.comms){ d.comms = SAMPLE_DATA; }
+  if(!d.segments){ d.segments = DEFAULT_SEGMENTS; }
+  if(!d.templates){ d.templates = DEFAULT_TEMPLATES; }
+  saveData(d);
+  // Set calendar to first comms date if available
+  if(d.comms.length){
+    const dates = d.comms.map(c=>new Date(c.scheduledDate)).filter(d=>!isNaN(d));
+    if(dates.length){ calDate = new Date(Math.min(...dates)); calDate.setDate(1); }
+  }
+  generateSuggestions();
+  render();
+}
+
+// ════════════════════════════════════════════════════════
+// RENDER
+// ════════════════════════════════════════════════════════
+function render(){
+  const content = document.getElementById('mainContent');
+  document.querySelectorAll('.nav-tab').forEach(t=>{
+    t.classList.toggle('active', t.dataset.tab===currentTab);
+  });
+  // Update suggestion count badge
+  const pending = suggestions.filter(s=>!dismissedSuggestions.has(s.id)).length;
+  const badge = document.getElementById('suggestion-count');
+  if(pending>0){ badge.textContent=pending; badge.style.display=''; }
+  else{ badge.style.display='none'; }
+
+  if(currentTab==='calendar') content.innerHTML = renderCalendarPage();
+  else if(currentTab==='list') content.innerHTML = renderListPage();
+  else if(currentTab==='approval') content.innerHTML = renderApprovalPage();
+  else if(currentTab==='templates') content.innerHTML = renderTemplatesPage();
+  else if(currentTab==='segments') content.innerHTML = renderSegmentsPage();
+  attachListeners();
+}
+
+function switchTab(tab){
+  currentTab=tab;
+  render();
+}
+
+function attachListeners(){
+  // Segment checkboxes in filter
+  document.querySelectorAll('[data-filter-seg]').forEach(el=>{
+    el.addEventListener('click',()=>{
+      const v=el.dataset.filterSeg;
+      listFilters.segment=listFilters.segment===v?'':v;
+      render();
+    });
+  });
+}
+
+// ════════════════════════════════════════════════════════
+// CALENDAR PAGE
+// ════════════════════════════════════════════════════════
+function renderCalendarPage(){
+  const pendingSuggestions = suggestions.filter(s=>!dismissedSuggestions.has(s.id));
+  return `
+    ${showSuggestions && pendingSuggestions.length ? renderSuggestionsPanel(pendingSuggestions) : ''}
+    <div class="cal-header">
+      <div class="cal-title">${formatMonthYear(calDate)}</div>
+      <div class="cal-nav">
+        <div style="display:flex;gap:4px;margin-right:8px;background:var(--surface-3);border-radius:var(--radius);padding:2px">
+          <button class="btn btn-xs ${calMode==='month'?'btn-primary':'btn-ghost'}" onclick="setCalMode('month')" style="border:none">Month</button>
+          <button class="btn btn-xs ${calMode==='week'?'btn-primary':'btn-ghost'}" onclick="setCalMode('week')" style="border:none">Week</button>
+        </div>
+        <button class="btn-icon" onclick="navCal(-1)">‹</button>
+        <button class="btn btn-ghost btn-sm" onclick="navCalToday()">Today</button>
+        <button class="btn-icon" onclick="navCal(1)">›</button>
+      </div>
+    </div>
+    ${calMode==='month' ? renderMonthView() : renderWeekView()}
+    ${selectedDate ? renderDayPanel(selectedDate) : ''}
+  `;
+}
+
+function renderMonthView(){
+  const comms = getComms();
+  const year = calDate.getFullYear();
+  const month = calDate.getMonth();
+  const firstDay = new Date(year,month,1);
+  const lastDay = new Date(year,month+1,0);
+  const startDow = (firstDay.getDay()+6)%7; // Mon=0
+  const today = new Date();
+  const todayStr = dateStr(today);
+
+  let html = `<div class="cal-grid">`;
+  ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach(d=>{
+    html+=`<div class="cal-day-header">${d}</div>`;
+  });
+
+  let day = new Date(firstDay);
+  day.setDate(day.getDate()-startDow);
+  for(let i=0;i<42;i++){
+    const ds = dateStr(day);
+    const isCurrentMonth = day.getMonth()===month;
+    const isToday = ds===todayStr;
+    const isSelected = ds===selectedDate;
+    const dayComms = comms.filter(c=>c.scheduledDate===ds);
+    const maxShow = 3;
+    const shown = dayComms.slice(0,maxShow);
+    const extra = dayComms.length-maxShow;
+    let classes='cal-cell';
+    if(!isCurrentMonth) classes+=' other-month';
+    if(isToday) classes+=' today';
+    if(isSelected) classes+=' selected';
+    html+=`<button class="${classes}" onclick="selectDate('${ds}')">
+      <div class="cal-date">${day.getDate()}</div>
+      <div class="cal-chips">
+        ${shown.map(c=>`<div class="cal-chip" style="background:${channelColor(c.type)}" onclick="event.stopPropagation();openCommsModal('${c.id}')" title="${escHtml(c.title)}">${escHtml(c.title)}</div>`).join('')}
+        ${extra>0?`<div class="cal-more" onclick="event.stopPropagation();selectDate('${ds}')">+${extra} more</div>`:''}
+      </div>
+    </button>`;
+    day.setDate(day.getDate()+1);
+  }
+  html+=`</div>`;
+  return html;
+}
+
+function renderWeekView(){
+  const comms = getComms();
+  // Find start of week (Mon)
+  const d = new Date(calDate);
+  const dow = (d.getDay()+6)%7;
+  d.setDate(d.getDate()-dow);
+  const today = new Date(); const todayStr = dateStr(today);
+  let html=`<div class="week-grid">`;
+  for(let i=0;i<7;i++){
+    const ds = dateStr(d);
+    const dayComms = comms.filter(c=>c.scheduledDate===ds);
+    const isTd = ds===todayStr;
+    html+=`<div class="week-day-col ${isTd?'today-col':''}">
+      <div class="week-day-header">
+        <div class="week-day-name">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i]}</div>
+        <div class="week-day-date" style="color:${isTd?'var(--primary)':'var(--text)'}">${d.getDate()}</div>
+      </div>
+      ${dayComms.length===0?'<div style="font-size:11px;color:var(--text-4);text-align:center;margin-top:16px">No comms</div>':''}
+      ${dayComms.map(c=>`<div class="week-item" style="border-left-color:${channelColor(c.type)}" onclick="openCommsModal('${c.id}')">
+        <div class="week-item-title">${escHtml(c.title)}</div>
+        <div class="week-item-meta">${c.scheduledTime||''} · ${channelLabel(c.type)} · ${statusBadgeHtml(c.status)}</div>
+      </div>`).join('')}
+    </div>`;
+    d.setDate(d.getDate()+1);
+  }
+  html+=`</div>`;
+  return html;
+}
+
+function renderDayPanel(ds){
+  const comms = getComms().filter(c=>c.scheduledDate===ds);
+  const d = new Date(ds+'T12:00:00');
+  return `<div class="day-panel">
+    <div class="day-panel-header">
+      <div class="day-panel-title">📅 ${d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</div>
+      <button class="btn-icon" onclick="selectedDate=null;render()">✕</button>
+    </div>
+    ${comms.length===0?`<div class="empty" style="padding:16px 0"><div class="empty-icon">📭</div><div class="empty-title">No comms scheduled</div><button class="btn btn-primary btn-sm" onclick="openCommsModal(null,'${ds}')">+ Add for this day</button></div>`:''}
+    ${comms.map(c=>`<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);cursor:pointer" onclick="openCommsModal('${c.id}')">
+      <div style="width:3px;height:40px;background:${channelColor(c.type)};border-radius:2px;flex-shrink:0"></div>
+      <div style="flex:1">
+        <div style="font-weight:600;font-size:13px">${escHtml(c.title)}</div>
+        <div style="font-size:11px;color:var(--text-3)">${c.scheduledTime||''} ${c.scheduledTime?'·':''} ${channelLabel(c.type)} ${c.channel?'· '+escHtml(c.channel):''}${c.owner?' · '+escHtml(c.owner):''}</div>
+      </div>
+      ${statusBadgeHtml(c.status)}
+    </div>`).join('')}
+    <div style="margin-top:10px"><button class="btn btn-ghost btn-sm" onclick="openCommsModal(null,'${ds}')">+ Add comms for this day</button></div>
+  </div>`;
+}
+
+// ════════════════════════════════════════════════════════
+// LIST PAGE
+// ════════════════════════════════════════════════════════
+function renderListPage(){
+  let comms = getComms();
+  const segments = getSegments();
+  const today = new Date(); today.setHours(0,0,0,0);
+
+  // Filter
+  if(listFilters.type) comms=comms.filter(c=>c.type===listFilters.type);
+  if(listFilters.status) comms=comms.filter(c=>c.status===listFilters.status);
+  if(listFilters.segment) comms=comms.filter(c=>(c.audienceSegments||[]).includes(listFilters.segment));
+  if(listFilters.q){ const q=listFilters.q.toLowerCase(); comms=comms.filter(c=>c.title.toLowerCase().includes(q)||(c.subjectLine||'').toLowerCase().includes(q)); }
+  comms.sort((a,b)=>a.scheduledDate.localeCompare(b.scheduledDate));
+
+  const total=getComms().length;
+  const pendingSuggestions = suggestions.filter(s=>!dismissedSuggestions.has(s.id));
+
+  return `
+    ${showSuggestions && pendingSuggestions.length ? renderSuggestionsPanel(pendingSuggestions) : ''}
+    <div class="stat-grid">
+      <div class="stat-card"><div class="stat-num">${total}</div><div class="stat-label">Total Comms</div></div>
+      <div class="stat-card"><div class="stat-num" style="color:var(--st-draft)">${getComms().filter(c=>c.status==='draft').length}</div><div class="stat-label">Draft</div></div>
+      <div class="stat-card"><div class="stat-num" style="color:var(--st-review)">${getComms().filter(c=>c.status==='review').length}</div><div class="stat-label">In Review</div></div>
+      <div class="stat-card"><div class="stat-num" style="color:var(--st-approved)">${getComms().filter(c=>c.status==='approved').length}</div><div class="stat-label">Approved</div></div>
+      <div class="stat-card"><div class="stat-num" style="color:var(--st-sent)">${getComms().filter(c=>c.status==='sent').length}</div><div class="stat-label">Sent</div></div>
+    </div>
+    <div class="filter-bar">
+      <input class="form-input" style="width:180px" placeholder="🔍 Search…" value="${escHtml(listFilters.q)}" oninput="listFilters.q=this.value;render()">
+      <select onchange="listFilters.type=this.value;render()">
+        <option value="">All Types</option>
+        ${Object.entries(CHANNEL_LABELS).map(([k,v])=>`<option value="${k}" ${listFilters.type===k?'selected':''}>${v}</option>`).join('')}
+      </select>
+      <select onchange="listFilters.status=this.value;render()">
+        <option value="">All Status</option>
+        <option value="draft" ${listFilters.status==='draft'?'selected':''}>Draft</option>
+        <option value="review" ${listFilters.status==='review'?'selected':''}>In Review</option>
+        <option value="approved" ${listFilters.status==='approved'?'selected':''}>Approved</option>
+        <option value="sent" ${listFilters.status==='sent'?'selected':''}>Sent</option>
+      </select>
+      <select onchange="listFilters.segment=this.value;render()">
+        <option value="">All Segments</option>
+        ${segments.map(s=>`<option value="${s.id}" ${listFilters.segment===s.id?'selected':''}>${escHtml(s.name)}</option>`).join('')}
+      </select>
+      ${listFilters.type||listFilters.status||listFilters.segment||listFilters.q?`<button class="btn btn-ghost btn-sm" onclick="listFilters={type:'',status:'',segment:'',q:''};render()">✕ Clear</button>`:''}
+    </div>
+    ${comms.length===0 ? `<div class="empty"><div class="empty-icon">📭</div><div class="empty-title">No communications found</div><div class="empty-desc">Add your first communication or adjust your filters.</div><button class="btn btn-primary" onclick="openCommsModal()">+ Add Communication</button></div>` : `
+    <div class="card" style="padding:0;overflow:hidden">
+    <table class="comms-table">
+      <thead><tr>
+        <th>Title / Subject</th>
+        <th>Type</th>
+        <th>Date</th>
+        <th>Audience</th>
+        <th>Status</th>
+        <th></th>
+      </tr></thead>
+      <tbody>
+        ${comms.map(c=>{
+          const d = new Date(c.scheduledDate+'T12:00:00');
+          const isOverdue = c.status==='approved'&&new Date(c.scheduledDate+'T23:59:59')<today;
+          return `<tr class="${isOverdue?'overdue-row':''}" onclick="openCommsModal('${c.id}')" style="cursor:pointer">
+            <td><div class="item-title">${escHtml(c.title)}${isOverdue?` <span class="overdue-tag">OVERDUE</span>`:''}</div>${c.subjectLine?`<div class="item-subject">📧 ${escHtml(c.subjectLine)}</div>`:''}</td>
+            <td><span class="type-chip" style="background:${channelColor(c.type)}">${channelLabel(c.type)}</span>${c.channel?`<div style="font-size:11px;color:var(--text-3);margin-top:3px">${escHtml(c.channel)}</div>`:''}</td>
+            <td style="white-space:nowrap;font-size:13px">${d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}${c.scheduledTime?`<div style="font-size:11px;color:var(--text-3)">${c.scheduledTime}</div>`:''}</td>
+            <td style="font-size:11px">${(c.audienceSegments||[]).map(sid=>{const seg=segments.find(s=>s.id===sid);return seg?`<span style="display:inline-block;background:${seg.colour}22;color:${seg.colour};border:1px solid ${seg.colour}44;padding:1px 5px;border-radius:10px;margin:1px;font-size:10px;font-weight:600">${escHtml(seg.name)}</span>`:'';}).join('')}</td>
+            <td>${statusBadgeHtml(c.status)}</td>
+            <td><button class="btn-icon btn-sm" onclick="event.stopPropagation();openCommsModal('${c.id}')">✏️</button></td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>
+    </div>`}
+  `;
+}
+
+// ════════════════════════════════════════════════════════
+// APPROVAL PAGE
+// ════════════════════════════════════════════════════════
+function renderApprovalPage(){
+  const comms = getComms();
+  const today = new Date(); today.setHours(0,0,0,0);
+  const statuses=['draft','review','approved','sent'];
+  const counts={draft:0,review:0,approved:0,sent:0};
+  comms.forEach(c=>{ if(counts[c.status]!==undefined) counts[c.status]++; });
+  const total=comms.length||1;
+
+  return `
+    <div class="pipeline-bar">
+      ${statuses.map(s=>`<div class="pipeline-seg ${s}" style="flex:${Math.max(counts[s],0.5)}">
+        ${counts[s]>0?`<span>${counts[s]}</span><span>${{draft:'Draft',review:'Review',approved:'Approved',sent:'Sent ✓'}[s]}</span>`:''}
+      </div>`).join('')}
+    </div>
+    <div class="approval-col">
+      ${statuses.map(s=>{
+        const lane = comms.filter(c=>c.status===s).sort((a,b)=>a.scheduledDate.localeCompare(b.scheduledDate));
+        const statusColors={draft:'var(--st-draft)',review:'var(--st-review)',approved:'var(--st-approved)',sent:'var(--st-sent)'};
+        const statusTitles={draft:'Draft',review:'In Review',approved:'Approved',sent:'Sent ✓'};
+        return `<div class="approval-lane">
+          <div class="approval-lane-header">
+            <span style="color:${statusColors[s]}">${statusTitles[s]}</span>
+            <span class="badge" style="background:${statusColors[s]}22;color:${statusColors[s]}">${lane.length}</span>
+          </div>
+          ${lane.length===0?`<div style="font-size:11px;color:var(--text-4);text-align:center;padding:12px">None</div>`:''}
+          ${lane.map(c=>{
+            const isOverdue = s==='approved'&&new Date(c.scheduledDate+'T23:59:59')<today;
+            const d=new Date(c.scheduledDate+'T12:00:00');
+            return `<div class="approval-item ${isOverdue?'approval-item-overdue':''}" onclick="openCommsModal('${c.id}')">
+              <div class="approval-item-title">${isOverdue?`<span class="overdue-tag">OVERDUE</span> `:''}<span style="color:${channelColor(c.type)}">●</span> ${escHtml(c.title)}</div>
+              <div class="approval-item-date">${d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</div>
+              ${s!=='sent'?`<div style="margin-top:6px;display:flex;gap:3px">
+                ${s!=='draft'?`<button class="btn btn-xs btn-ghost" onclick="event.stopPropagation();quickStatus('${c.id}','draft')">← Draft</button>`:''}
+                ${s!=='review'?`<button class="btn btn-xs btn-ghost" onclick="event.stopPropagation();quickStatus('${c.id}','review')">Review</button>`:''}
+                ${s!=='approved'?`<button class="btn btn-xs btn-ghost" onclick="event.stopPropagation();quickStatus('${c.id}','approved')">Approve</button>`:''}
+                ${s!=='sent'?`<button class="btn btn-xs" style="background:#ECFDF5;color:#047857;border:1px solid #A7F3D0" onclick="event.stopPropagation();quickStatus('${c.id}','sent')">Mark Sent ✓</button>`:''}
+              </div>`:''}
+            </div>`;
+          }).join('')}
+        </div>`;
+      }).join('')}
+    </div>
+    <div class="card" style="margin-top:16px">
+      <div class="card-header"><div class="card-title">⚠️ Attention Required</div></div>
+      ${comms.filter(c=>c.status==='approved'&&new Date(c.scheduledDate+'T23:59:59')<today).length===0
+        ? `<div style="color:var(--text-3);font-size:13px">All approved items are on schedule ✓</div>`
+        : comms.filter(c=>c.status==='approved'&&new Date(c.scheduledDate+'T23:59:59')<today).map(c=>{
+            const d=new Date(c.scheduledDate+'T12:00:00');
+            return `<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);cursor:pointer" onclick="openCommsModal('${c.id}')">
+              <span style="font-size:18px">🔴</span>
+              <div style="flex:1"><div style="font-weight:500">${escHtml(c.title)}</div><div style="font-size:11px;color:#DC2626">Scheduled ${d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})} — approved but not marked sent</div></div>
+              <button class="btn btn-xs" style="background:#ECFDF5;color:#047857;border:1px solid #A7F3D0" onclick="event.stopPropagation();quickStatus('${c.id}','sent')">Mark Sent</button>
+            </div>`;
+          }).join('')}
+    </div>
+  `;
+}
+
+// ════════════════════════════════════════════════════════
+// TEMPLATES PAGE
+// ════════════════════════════════════════════════════════
+function renderTemplatesPage(){
+  const templates = getTemplates();
+  return `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <div>
+        <div style="font-size:16px;font-weight:700;color:var(--text)">Message Templates</div>
+        <div style="font-size:12px;color:var(--text-3);margin-top:2px">Reusable templates for common communications. Use merge fields like {eventName}.</div>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="openTemplateModal()">+ Add Template</button>
+    </div>
+    ${templates.length===0?`<div class="empty"><div class="empty-icon">📝</div><div class="empty-title">No templates yet</div><div class="empty-desc">Create reusable message templates to speed up your comms planning.</div><button class="btn btn-primary" onclick="openTemplateModal()">+ Create Template</button></div>`:
+    `<div class="template-grid">
+      ${templates.map(t=>`<div class="template-card">
+        <div class="template-card-header">
+          <div>
+            <div class="template-card-title">${escHtml(t.name)}</div>
+            <div class="template-card-channel"><span class="type-chip" style="background:${channelColor(t.channel)}">${channelLabel(t.channel)}</span>${t.defaultAudience?` · ${escHtml(t.defaultAudience)}`:''}</div>
+          </div>
+          <button class="btn-icon btn-sm" onclick="openTemplateModal('${t.id}')">✏️</button>
+        </div>
+        ${t.subjectTemplate?`<div class="template-card-subject">${escHtml(t.subjectTemplate)}</div>`:''}
+        <div class="template-body-preview">${escHtml(t.bodyTemplate||'')}</div>
+        <div style="margin-top:10px;display:flex;gap:6px">
+          <button class="btn btn-primary btn-sm" onclick="createFromTemplate('${t.id}')">+ Use Template</button>
+          <button class="btn btn-ghost btn-sm" onclick="openTemplateModal('${t.id}')">Edit</button>
+        </div>
+      </div>`).join('')}
+    </div>`}
+  `;
+}
+
+// ════════════════════════════════════════════════════════
+// SEGMENTS PAGE
+// ════════════════════════════════════════════════════════
+function renderSegmentsPage(){
+  const segments = getSegments();
+  const comms = getComms();
+  const journeyFilter = '';
+  return `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <div>
+        <div style="font-size:16px;font-weight:700">Audience Segments</div>
+        <div style="font-size:12px;color:var(--text-3);margin-top:2px">Define who you’re communicating with and track the journey per audience.</div>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="openSegmentModal()">+ Add Segment</button>
+    </div>
+    <div class="segment-list">
+      ${segments.map(s=>{
+        const count=comms.filter(c=>(c.audienceSegments||[]).includes(s.id)).length;
+        return `<div class="segment-item">
+          <div class="segment-colour" style="background:${s.colour}"></div>
+          <div class="segment-name">${escHtml(s.name)}</div>
+          ${s.description?`<div style="font-size:12px;color:var(--text-3);flex:1">${escHtml(s.description)}</div>`:'<div style="flex:1"></div>'}
+          <span class="segment-count">${count} comms</span>
+          ${s.isDefault?`<span class="segment-default-tag">Default</span>`:''}
+          <button class="btn-icon btn-sm" onclick="openSegmentModal('${s.id}')">✏️</button>
+        </div>`;
+      }).join('')}
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">Communications Journey by Segment</div></div>
+      ${segments.map(s=>{
+        const segComms=comms.filter(c=>(c.audienceSegments||[]).includes(s.id)).sort((a,b)=>a.scheduledDate.localeCompare(b.scheduledDate));
+        if(segComms.length===0) return '';
+        return `<div class="journey-row">
+          <div class="journey-seg-name" style="color:${s.colour}">● ${escHtml(s.name)} <span style="color:var(--text-3);font-weight:400;font-size:12px">${segComms.length} touchpoints</span></div>
+          <div class="journey-timeline">
+            ${segComms.map(c=>{
+              const d=new Date(c.scheduledDate+'T12:00:00');
+              return `<div onclick="openCommsModal('${c.id}')" style="cursor:pointer;display:flex;align-items:center;gap:6px;padding:5px 10px;background:var(--surface-2);border:1px solid var(--border);border-left:3px solid ${channelColor(c.type)};border-radius:var(--radius);font-size:12px">
+                <span>${d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</span>
+                <span style="font-weight:500">${escHtml(c.title)}</span>
+                ${statusBadgeHtml(c.status)}
+              </div>`;
+            }).join('')}
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+  `;
+}
+
+// ════════════════════════════════════════════════════════
+// SUGGESTIONS
+// ════════════════════════════════════════════════════════
+function generateSuggestions(){
+  suggestions = [];
+  const comms = getComms();
+  const existingTitlesLower = comms.map(c=>c.title.toLowerCase());
+
+  // Read Speaker Programme
+  try{
+    const spKey = Object.keys(localStorage).find(k=>k.includes('speaker_programme')||k.includes('speaker-programme'));
+    if(spKey){
+      const spData = JSON.parse(localStorage.getItem(spKey)||'{}');
+      const speakers = spData.speakers||spData||[];
+      if(Array.isArray(speakers)){
+        speakers.filter(s=>s.status==='confirmed'||s.status==='Confirmed').forEach(s=>{
+          const title=`Speaker Announcement — ${s.name||s.fullName||'Speaker'}`;
+          if(!existingTitlesLower.includes(title.toLowerCase())){
+            suggestions.push({id:`sp-${s.id||s.name}`,type:'speaker',icon:'🎤',title,desc:`${s.name||s.fullName} is confirmed — suggest an announcement`,source:'Speaker Programme',prefill:{title,type:'email',subjectLine:`Announcing ${s.name||s.fullName} at ${CFG.eventName}`,audienceSegments:['all-delegates']}});
+          }
+        });
+      }
+    }
+  }catch(e){}
+
+  // Read Sponsor Deliverables
+  try{
+    const sdKey = Object.keys(localStorage).find(k=>k.includes('sponsor_deliverables')||k.includes('sponsor-deliverables'));
+    if(sdKey){
+      const sdData = JSON.parse(localStorage.getItem(sdKey)||'{}');
+      const sponsors = sdData.sponsors||sdData||[];
+      if(Array.isArray(sponsors)){
+        sponsors.filter(s=>s.status==='signed'||s.status==='Signed'||s.stage==='signed').forEach(s=>{
+          const name=s.name||s.companyName||'Sponsor';
+          const title=`Sponsor Reveal — ${name}`;
+          if(!existingTitlesLower.includes(title.toLowerCase())){
+            suggestions.push({id:`sd-${s.id||name}`,type:'sponsor',icon:'🤝',title,desc:`${name} is signed — suggest a reveal announcement`,source:'Sponsor Deliverables',prefill:{title,type:'email',subjectLine:`Welcoming ${name} to ${CFG.eventName}`,audienceSegments:['all-delegates','media']}});
+          }
+        });
+      }
+    }
+  }catch(e){}
+
+  // Read Registration Manager
+  try{
+    const rmKey = Object.keys(localStorage).find(k=>k.includes('registration_manager')||k.includes('registration-manager'));
+    if(rmKey){
+      const rmData = JSON.parse(localStorage.getItem(rmKey)||'{}');
+      const regs = rmData.registrations||rmData||[];
+      const count = Array.isArray(regs)?regs.length:0;
+      const milestones=[50,100,250,500];
+      milestones.forEach(m=>{
+        if(count>=m){
+          const title=`Registration Milestone — ${m} Sign-ups`;
+          if(!existingTitlesLower.includes(title.toLowerCase())){
+            suggestions.push({id:`reg-${m}`,type:'registration',icon:'📊',title,desc:`${m} registrations reached — celebrate with a social post!`,source:'Registration Manager',prefill:{title,type:'social',audienceSegments:['all-delegates']}});
+          }
+        }
+      });
+    }
+  }catch(e){}
+
+  // Always suggest countdown comms if event date is set and not already present
+  if(CFG.eventDate){
+    ['T-30 Countdown','T-14 Countdown','T-7 Countdown','Day Before Reminder'].forEach(t=>{
+      if(!existingTitlesLower.includes(t.toLowerCase())){
+        suggestions.push({id:`countdown-${t}`,type:'countdown',icon:'⏰',title:t,desc:`A countdown email to drive engagement`,source:'Recommendation',prefill:{title:t,type:'email',audienceSegments:['all-delegates']}});
+      }
+    });
+  }
+
+  // Update count
+  const pending = suggestions.filter(s=>!dismissedSuggestions.has(s.id)).length;
+  const badge = document.getElementById('suggestion-count');
+  if(badge){ if(pending>0){badge.textContent=pending;badge.style.display='';}else{badge.style.display='none';} }
+}
+
+function renderSuggestionsPanel(items){
+  return `<div class="suggestions-panel">
+    <div class="suggestions-header">
+      <div style="font-weight:700;font-size:14px;color:var(--text)">💡 Suggested Communications <span class="badge badge-review">${items.length} new</span></div>
+      <button class="btn-icon btn-sm" onclick="toggleSuggestions()">✕</button>
+    </div>
+    ${items.length===0?`<div class="no-suggestions">No new suggestions right now</div>`:
+    items.map(s=>`<div class="suggestion-item">
+      <div class="suggestion-icon">${s.icon}</div>
+      <div class="suggestion-text">
+        <div class="suggestion-title">${escHtml(s.title)}</div>
+        <div class="suggestion-desc">${escHtml(s.desc)} <span style="opacity:.6">— ${s.source}</span></div>
+      </div>
+      <div class="suggestion-actions">
+        <button class="btn btn-primary btn-xs" onclick="acceptSuggestion('${s.id}')">+ Add</button>
+        <button class="btn btn-ghost btn-xs" onclick="dismissSuggestion('${s.id}')">Dismiss</button>
+      </div>
+    </div>`).join('')}
+  </div>`;
+}
+
+function toggleSuggestions(){
+  showSuggestions=!showSuggestions;
+  generateSuggestions();
+  render();
+}
+
+function acceptSuggestion(id){
+  const sug=suggestions.find(s=>s.id===id);
+  if(!sug) return;
+  dismissedSuggestions.add(id);
+  openCommsModal(null,null,sug.prefill);
+}
+
+function dismissSuggestion(id){
+  dismissedSuggestions.add(id);
+  render();
+}
+
+// ════════════════════════════════════════════════════════
+// COMMS MODAL
+// ════════════════════════════════════════════════════════
+function openCommsModal(id=null, prefillDate=null, prefill=null){
+  editingCommsId=id;
+  currentModalStatus='draft';
+  document.getElementById('commsModalTitle').textContent=id?'Edit Communication':'Add Communication';
+  document.getElementById('deleteCommsBtn').style.display=id?'':'none';
+
+  const segments=getSegments();
+  let checkedSegs=[];
+
+  if(id){
+    const c=getComms().find(x=>x.id===id);
+    if(!c) return;
+    document.getElementById('f_title').value=c.title||'';
+    document.getElementById('f_type').value=c.type||'email';
+    document.getElementById('f_channel').value=c.channel||'';
+    document.getElementById('f_date').value=c.scheduledDate||'';
+    document.getElementById('f_time').value=c.scheduledTime||'';
+    document.getElementById('f_subject').value=c.subjectLine||'';
+    document.getElementById('f_body').value=c.bodyNotes||'';
+    document.getElementById('f_owner').value=c.owner||'';
+    document.getElementById('f_attachments').value=(c.attachments||[]).join(', ');
+    currentModalStatus=c.status||'draft';
+    checkedSegs=c.audienceSegments||[];
+    // Status log
+    if(c.statusLog&&c.statusLog.length){
+      document.getElementById('statusLogContainer').style.display='';
+      document.getElementById('statusLogContainer').innerHTML=`<div class="status-log">
+        <div class="status-log-title">Status History</div>
+        ${c.statusLog.map(l=>`<div class="status-log-entry">${l.status} — ${new Date(l.timestamp).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</div>`).join('')}
+      </div>`;
+    } else { document.getElementById('statusLogContainer').style.display='none'; }
+  } else {
+    document.getElementById('f_title').value=prefill?.title||'';
+    document.getElementById('f_type').value=prefill?.type||'email';
+    document.getElementById('f_channel').value=prefill?.channel||'';
+    document.getElementById('f_date').value=prefillDate||'';
+    document.getElementById('f_time').value='';
+    document.getElementById('f_subject').value=prefill?.subjectLine||'';
+    document.getElementById('f_body').value='';
+    document.getElementById('f_owner').value='';
+    document.getElementById('f_attachments').value='';
+    currentModalStatus=prefill?.status||'draft';
+    checkedSegs=prefill?.audienceSegments||[];
+    document.getElementById('statusLogContainer').style.display='none';
+  }
+
+  // Render segment checkboxes
+  document.getElementById('segmentCheckboxes').innerHTML=segments.map(s=>`
+    <label class="seg-check ${checkedSegs.includes(s.id)?'checked':''}" id="segck_${s.id}">
+      <input type="checkbox" ${checkedSegs.includes(s.id)?'checked':''} onchange="toggleSegCheck('${s.id}')">
+      <span style="width:8px;height:8px;background:${s.colour};border-radius:50%;display:inline-block"></span>
+      ${escHtml(s.name)}
+    </label>
+  `).join('');
+
+  updateStatusFlow();
+  document.getElementById('commsModal').style.display='flex';
+}
+
+function toggleSegCheck(id){
+  const el=document.getElementById('segck_'+id);
+  el.classList.toggle('checked');
+  el.querySelector('input').checked=el.classList.contains('checked');
+}
+
+function setModalStatus(s){
+  currentModalStatus=s;
+  updateStatusFlow();
+}
+
+function updateStatusFlow(){
+  document.querySelectorAll('#statusFlow .status-btn').forEach(btn=>{
+    btn.classList.toggle('active',btn.dataset.status===currentModalStatus);
+  });
+}
+
+function updateChannelSuggestion(){
+  const type=document.getElementById('f_type').value;
+  const channelMap={email:'Email / Mailchimp',social:'LinkedIn / Twitter / Instagram',press:'Press Wire',internal:'Slack / Teams',sms:'SMS Platform',newsletter:'Newsletter Platform',website:'Website / CMS',push:'App Platform'};
+  document.getElementById('f_channel').placeholder=channelMap[type]||'Channel name';
+}
+
+function saveComms(){
+  const title=document.getElementById('f_title').value.trim();
+  const date=document.getElementById('f_date').value;
+  if(!title||!date){ toast('Please fill in Title and Date','error'); return; }
+
+  const checkedSegs=[...document.querySelectorAll('#segmentCheckboxes .seg-check.checked')].map(el=>el.id.replace('segck_',''));
+  const list=getComms();
+  const now=new Date().toISOString();
+
+  if(editingCommsId){
+    const idx=list.findIndex(c=>c.id===editingCommsId);
+    if(idx===-1) return;
+    const prev=list[idx];
+    const statusLog=prev.statusLog||[];
+    if(prev.status!==currentModalStatus) statusLog.push({status:currentModalStatus,timestamp:now});
+    list[idx]={...prev,
+      title,type:document.getElementById('f_type').value,
+      channel:document.getElementById('f_channel').value.trim(),
+      scheduledDate:date,scheduledTime:document.getElementById('f_time').value,
+      subjectLine:document.getElementById('f_subject').value.trim(),
+      bodyNotes:document.getElementById('f_body').value.trim(),
+      owner:document.getElementById('f_owner').value.trim(),
+      attachments:document.getElementById('f_attachments').value.split(',').map(s=>s.trim()).filter(Boolean),
+      audienceSegments:checkedSegs,status:currentModalStatus,statusLog,updatedAt:now
+    };
+  } else {
+    list.push({
+      id:uid(),title,type:document.getElementById('f_type').value,
+      channel:document.getElementById('f_channel').value.trim(),
+      scheduledDate:date,scheduledTime:document.getElementById('f_time').value,
+      subjectLine:document.getElementById('f_subject').value.trim(),
+      bodyNotes:document.getElementById('f_body').value.trim(),
+      owner:document.getElementById('f_owner').value.trim(),
+      attachments:document.getElementById('f_attachments').value.split(',').map(s=>s.trim()).filter(Boolean),
+      audienceSegments:checkedSegs,status:currentModalStatus,
+      statusLog:[{status:currentModalStatus,timestamp:now}],
+      createdAt:now,updatedAt:now
+    });
+  }
+  setComms(list);
+  closeModal('commsModal');
+  toast(editingCommsId?'Communication updated':'Communication added');
+  // Also set cal date to show the new item
+  if(date){ calDate=new Date(date+'T12:00:00'); calDate.setDate(1); }
+  generateSuggestions();
+  writePostEventBridge();
+  render();
+}
+
+function deleteCurrentComms(){
+  if(!editingCommsId) return;
+  if(!confirm('Delete this communication?')) return;
+  setComms(getComms().filter(c=>c.id!==editingCommsId));
+  closeModal('commsModal');
+  toast('Communication deleted');
+  generateSuggestions();
+  writePostEventBridge();
+  render();
+}
+
+function quickStatus(id,status){
+  const list=getComms();
+  const idx=list.findIndex(c=>c.id===id);
+  if(idx===-1) return;
+  const now=new Date().toISOString();
+  const statusLog=list[idx].statusLog||[];
+  statusLog.push({status,timestamp:now});
+  list[idx]={...list[idx],status,statusLog,updatedAt:now};
+  setComms(list);
+  writePostEventBridge();
+  toast(`Moved to ${status}`);
+  render();
+}
+
+// ════════════════════════════════════════════════════════
+// SEGMENT MODAL
+// ════════════════════════════════════════════════════════
+function openSegmentModal(id=null){
+  editingSegId=id;
+  document.getElementById('segModalTitle').textContent=id?'Edit Segment':'Add Segment';
+  document.getElementById('deleteSegBtn').style.display=id?'':'none';
+  if(id){
+    const s=getSegments().find(x=>x.id===id);
+    if(!s) return;
+    document.getElementById('seg_name').value=s.name;
+    document.getElementById('seg_desc').value=s.description||'';
+    document.getElementById('seg_color').value=s.colour;
+  } else {
+    document.getElementById('seg_name').value='';
+    document.getElementById('seg_desc').value='';
+    document.getElementById('seg_color').value='#7C3AED';
+  }
+  document.getElementById('segmentModal').style.display='flex';
+}
+
+function saveSegment(){
+  const name=document.getElementById('seg_name').value.trim();
+  if(!name){ toast('Segment name required','error'); return; }
+  const list=getSegments();
+  if(editingSegId){
+    const idx=list.findIndex(s=>s.id===editingSegId);
+    if(idx===-1) return;
+    list[idx]={...list[idx],name,description:document.getElementById('seg_desc').value.trim(),colour:document.getElementById('seg_color').value};
+  } else {
+    list.push({id:slugify(name),name,description:document.getElementById('seg_desc').value.trim(),colour:document.getElementById('seg_color').value,isDefault:false});
+  }
+  setSegments(list);
+  closeModal('segmentModal');
+  toast(editingSegId?'Segment updated':'Segment added');
+  render();
+}
+
+function deleteCurrentSegment(){
+  if(!editingSegId) return;
+  if(!confirm('Delete this segment?')) return;
+  setSegments(getSegments().filter(s=>s.id!==editingSegId));
+  closeModal('segmentModal');
+  toast('Segment deleted');
+  render();
+}
+
+// ════════════════════════════════════════════════════════
+// TEMPLATE MODAL
+// ════════════════════════════════════════════════════════
+function openTemplateModal(id=null){
+  editingTplId=id;
+  document.getElementById('tplModalTitle').textContent=id?'Edit Template':'Add Template';
+  document.getElementById('deleteTplBtn').style.display=id?'':'none';
+  if(id){
+    const t=getTemplates().find(x=>x.id===id);
+    if(!t) return;
+    document.getElementById('tpl_name').value=t.name;
+    document.getElementById('tpl_channel').value=t.channel;
+    document.getElementById('tpl_audience').value=t.defaultAudience||'';
+    document.getElementById('tpl_subject').value=t.subjectTemplate||'';
+    document.getElementById('tpl_body').value=t.bodyTemplate||'';
+  } else {
+    document.getElementById('tpl_name').value='';
+    document.getElementById('tpl_channel').value='email';
+    document.getElementById('tpl_audience').value='';
+    document.getElementById('tpl_subject').value='';
+    document.getElementById('tpl_body').value='';
+  }
+  document.getElementById('templateModal').style.display='flex';
+}
+
+function saveTemplate(){
+  const name=document.getElementById('tpl_name').value.trim();
+  if(!name){ toast('Template name required','error'); return; }
+  const list=getTemplates();
+  const entry={id:editingTplId||uid(),name,channel:document.getElementById('tpl_channel').value,defaultAudience:document.getElementById('tpl_audience').value.trim(),subjectTemplate:document.getElementById('tpl_subject').value.trim(),bodyTemplate:document.getElementById('tpl_body').value.trim()};
+  if(editingTplId){
+    const idx=list.findIndex(t=>t.id===editingTplId);
+    if(idx===-1) return;
+    list[idx]=entry;
+  } else { list.push(entry); }
+  setTemplates(list);
+  closeModal('templateModal');
+  toast(editingTplId?'Template updated':'Template added');
+  render();
+}
+
+function deleteCurrentTemplate(){
+  if(!editingTplId) return;
+  if(!confirm('Delete this template?')) return;
+  setTemplates(getTemplates().filter(t=>t.id!==editingTplId));
+  closeModal('templateModal');
+  toast('Template deleted');
+  render();
+}
+
+function createFromTemplate(id){
+  const t=getTemplates().find(x=>x.id===id);
+  if(!t) return;
+  switchTab('calendar');
+  openCommsModal(null,null,{
+    title:t.name+' — '+CFG.eventName,
+    type:t.channel,
+    subjectLine:(t.subjectTemplate||'').replace(/\{eventName\}/g,CFG.eventName).replace(/\{companyName\}/g,CFG.companyName),
+    bodyNotes:(t.bodyTemplate||'').replace(/\{eventName\}/g,CFG.eventName).replace(/\{companyName\}/g,CFG.companyName),
+    audienceSegments:t.defaultAudience?getSegments().filter(s=>s.name.toLowerCase()===t.defaultAudience.toLowerCase()).map(s=>s.id):[]
+  });
+}
+
+// ════════════════════════════════════════════════════════
+// EXPORT
+// ════════════════════════════════════════════════════════
+function exportCSV(){
+  const comms=getComms().sort((a,b)=>a.scheduledDate.localeCompare(b.scheduledDate));
+  const segments=getSegments();
+  const headers=['Title','Type','Channel','Scheduled Date','Scheduled Time','Subject Line','Owner','Status','Audience Segments','Body Notes','Created At'];
+  const rows=comms.map(c=>[
+    c.title,channelLabel(c.type),c.channel||'',c.scheduledDate,c.scheduledTime||'',c.subjectLine||'',c.owner||'',c.status,
+    (c.audienceSegments||[]).map(id=>segments.find(s=>s.id===id)?.name||id).join('; '),
+    (c.bodyNotes||'').replace(/\n/g,' '),
+    c.createdAt||''
+  ]);
+  const csv=[headers,...rows].map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download=`comms-timeline-${CFG.eventName.replace(/\s+/g,'-').toLowerCase()}.csv`;
+  a.click();
+  toast('CSV exported');
+}
+
+function writePostEventBridge(){
+  // Write summary metrics for Post-Event Report to consume
+  try{
+    const comms=getComms();
+    const metrics={
+      totalPlanned:comms.length,
+      totalSent:comms.filter(c=>c.status==='sent').length,
+      totalPending:comms.filter(c=>c.status!=='sent').length,
+      byChannel:Object.fromEntries(Object.keys(CHANNEL_COLOURS).map(k=>[k,comms.filter(c=>c.type===k).length])),
+      exportedAt:new Date().toISOString()
+    };
+    localStorage.setItem('eventhive_comms_metrics',JSON.stringify(metrics));
+  }catch(e){}
+}
+
+// ════════════════════════════════════════════════════════
+// UTILS
+// ════════════════════════════════════════════════════════
+function closeModal(id){ document.getElementById(id).style.display='none'; }
+function handleOverlayClick(e,id){ if(e.target===document.getElementById(id)) closeModal(id); }
+
+function statusBadgeHtml(s){
+  const map={draft:'Draft',review:'In Review',approved:'Approved',sent:'Sent ✓'};
+  return `<span class="badge badge-${s}">${map[s]||s}</span>`;
+}
+
+function dateStr(d){ return d.toISOString().slice(0,10); }
+function formatMonthYear(d){ return d.toLocaleDateString('en-GB',{month:'long',year:'numeric'}); }
+
+function setCalMode(m){ calMode=m; render(); }
+function navCal(dir){
+  if(calMode==='month'){ calDate.setMonth(calDate.getMonth()+dir); }
+  else { calDate.setDate(calDate.getDate()+(dir*7)); }
+  render();
+}
+function navCalToday(){ calDate=new Date(); calDate.setDate(1); selectedDate=null; render(); }
+function selectDate(ds){ selectedDate=selectedDate===ds?null:ds; render(); }
+
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function slugify(s){ return s.toLowerCase().replace(/\s+/g,'-').replace(/[^a-z0-9-]/g,''); }
+function escHtml(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function toast(msg,type='success'){
+  const el=document.createElement('div');
+  el.className='toast';
+  el.style.background=type==='error'?'#DC2626':'#1F2937';
+  el.textContent=msg;
+  document.getElementById('toastContainer').appendChild(el);
+  setTimeout(()=>el.remove(),2800);
+}
+
+// ════════════════════════════════════════════════════════
+// SAMPLE DATA
+// ════════════════════════════════════════════════════════
+function makeDate(daysFromNow){
+  const d=new Date();
+  // Build around event date roughly 90 days from now
+  d.setDate(d.getDate()+90+daysFromNow);
+  return d.toISOString().slice(0,10);
+}
+
+const SAMPLE_DATA = [
+  // -90 days (campaign start)
+  {id:'s1',title:'Save the Date Announcement',type:'email',channel:'Mailchimp',scheduledDate:makeDate(-85),scheduledTime:'09:00',subjectLine:`Save the Date — ${CFG.eventName} is coming!`,bodyNotes:'First touch. Build excitement, capture early interest.',owner:'Marketing Team',audienceSegments:['all-delegates'],status:'sent',statusLog:[{status:'draft',timestamp:'2025-01-01T09:00:00Z'},{status:'sent',timestamp:'2025-01-15T09:00:00Z'}],createdAt:'2025-01-01T09:00:00Z',updatedAt:'2025-01-01T09:00:00Z'},
+  {id:'s2',title:'Event Website Launch Post',type:'social',channel:'LinkedIn',scheduledDate:makeDate(-84),scheduledTime:'10:00',subjectLine:`${CFG.eventName} is officially announced!`,bodyNotes:'Website live announcement. Link to reg page.',owner:'Social Media Manager',audienceSegments:['all-delegates'],status:'sent',statusLog:[{status:'sent',timestamp:'2025-01-16T10:00:00Z'}],createdAt:'2025-01-01T09:00:00Z',updatedAt:'2025-01-01T09:00:00Z'},
+  {id:'s3',title:'Press Release — Event Announcement',type:'press',channel:'PR Newswire',scheduledDate:makeDate(-83),scheduledTime:'08:00',subjectLine:`${CFG.companyName} Announces ${CFG.eventName}`,bodyNotes:'Formal press release. Include key speakers & agenda highlights.',owner:'PR Manager',audienceSegments:['media'],status:'sent',statusLog:[{status:'sent',timestamp:'2025-01-17T08:00:00Z'}],createdAt:'2025-01-02T09:00:00Z',updatedAt:'2025-01-02T09:00:00Z'},
+
+  // Registration open
+  {id:'s4',title:'Registration Opens — Launch Email',type:'email',channel:'Mailchimp',scheduledDate:makeDate(-75),scheduledTime:'08:30',subjectLine:`🎉 Registration is NOW open — ${CFG.eventName}`,bodyNotes:'Strong CTA, early bird pricing, agenda teaser.',owner:'Marketing Team',audienceSegments:['all-delegates'],status:'sent',statusLog:[{status:'sent',timestamp:'2025-01-25T08:30:00Z'}],createdAt:'2025-01-03T09:00:00Z',updatedAt:'2025-01-03T09:00:00Z'},
+  {id:'s5',title:'Registration Opens — Social Series Day 1',type:'social',channel:'Instagram',scheduledDate:makeDate(-75),scheduledTime:'09:00',subjectLine:'Doors are open! Get your tickets',bodyNotes:'Visual post with countdown timer. Highlight early bird.',owner:'Social Media Manager',audienceSegments:['all-delegates'],status:'sent',statusLog:[{status:'sent',timestamp:'2025-01-25T09:00:00Z'}],createdAt:'2025-01-03T09:00:00Z',updatedAt:'2025-01-03T09:00:00Z'},
+  {id:'s6',title:'Registration Opens — Social Series Day 3',type:'social',channel:'Twitter/X',scheduledDate:makeDate(-73),scheduledTime:'12:00',subjectLine:'3 days since we opened — 200 tickets gone already 🔥',bodyNotes:'Urgency post. Early bird scarcity.',owner:'Social Media Manager',audienceSegments:['all-delegates'],status:'sent',statusLog:[{status:'sent',timestamp:'2025-01-27T12:00:00Z'}],createdAt:'2025-01-03T09:00:00Z',updatedAt:'2025-01-03T09:00:00Z'},
+
+  // Sponsor reveals
+  {id:'s7',title:'Headline Sponsor Reveal',type:'email',channel:'Mailchimp',scheduledDate:makeDate(-65),scheduledTime:'09:00',subjectLine:'Meet our headline sponsor for this year’s event',bodyNotes:'Sponsor profile, logo, what they bring to the event.',owner:'Marketing Team',audienceSegments:['all-delegates','media'],status:'sent',statusLog:[{status:'sent',timestamp:'2025-02-04T09:00:00Z'}],createdAt:'2025-01-10T09:00:00Z',updatedAt:'2025-01-10T09:00:00Z'},
+  {id:'s8',title:'Headline Sponsor Social Announcement',type:'social',channel:'LinkedIn',scheduledDate:makeDate(-65),scheduledTime:'10:00',subjectLine:'Proud to welcome [Sponsor] as our headline partner!',bodyNotes:'Tag sponsor. Request they reshare.',owner:'Social Media Manager',audienceSegments:['all-delegates'],status:'sent',statusLog:[{status:'sent',timestamp:'2025-02-04T10:00:00Z'}],createdAt:'2025-01-10T09:00:00Z',updatedAt:'2025-01-10T09:00:00Z'},
+  {id:'s9',title:'Gold Sponsor Reveal Email',type:'email',channel:'Mailchimp',scheduledDate:makeDate(-58),scheduledTime:'09:00',subjectLine:'Introducing our Gold Sponsor…',bodyNotes:'Profile, quote from sponsor CEO, link to sponsor page.',owner:'Marketing Team',audienceSegments:['all-delegates'],status:'sent',statusLog:[{status:'sent',timestamp:'2025-02-11T09:00:00Z'}],createdAt:'2025-01-10T09:00:00Z',updatedAt:'2025-01-10T09:00:00Z'},
+
+  // Speaker announcements
+  {id:'s10',title:'Speaker Announcement — Keynote',type:'email',channel:'Mailchimp',scheduledDate:makeDate(-60),scheduledTime:'09:00',subjectLine:'🎤 Announcing our keynote speaker for this year',bodyNotes:'Speaker bio, headshot reference, talk overview.',owner:'Content Manager',audienceSegments:['all-delegates','media'],status:'sent',statusLog:[{status:'sent',timestamp:'2025-02-09T09:00:00Z'}],createdAt:'2025-01-12T09:00:00Z',updatedAt:'2025-01-12T09:00:00Z'},
+  {id:'s11',title:'Speaker Reveal Social — Keynote',type:'social',channel:'LinkedIn',scheduledDate:makeDate(-60),scheduledTime:'10:00',subjectLine:'We are THRILLED to announce our keynote speaker 🎤',bodyNotes:'Speaker quote card graphic. Tag speaker.',owner:'Social Media Manager',audienceSegments:['all-delegates'],status:'sent',statusLog:[{status:'sent',timestamp:'2025-02-09T10:00:00Z'}],createdAt:'2025-01-12T09:00:00Z',updatedAt:'2025-01-12T09:00:00Z'},
+  {id:'s12',title:'Speaker Announcement — Panel 1',type:'social',channel:'Twitter/X',scheduledDate:makeDate(-52),scheduledTime:'11:00',subjectLine:'More speaker news…',bodyNotes:'Thread announcing 3 panel speakers.',owner:'Social Media Manager',audienceSegments:['all-delegates'],status:'sent',statusLog:[{status:'sent',timestamp:'2025-02-17T11:00:00Z'}],createdAt:'2025-01-14T09:00:00Z',updatedAt:'2025-01-14T09:00:00Z'},
+  {id:'s13',title:'Speaker Roundup Newsletter',type:'newsletter',channel:'Mailchimp Newsletter',scheduledDate:makeDate(-48),scheduledTime:'09:00',subjectLine:'This month in speakers — your full lineup preview',bodyNotes:'Multi-speaker roundup. All confirmed names so far.',owner:'Content Manager',audienceSegments:['all-delegates'],status:'sent',statusLog:[{status:'sent',timestamp:'2025-02-21T09:00:00Z'}],createdAt:'2025-01-16T09:00:00Z',updatedAt:'2025-01-16T09:00:00Z'},
+
+  // Early bird ending
+  {id:'s14',title:'Early Bird Closing — 7 Days',type:'email',channel:'Mailchimp',scheduledDate:makeDate(-42),scheduledTime:'09:00',subjectLine:'⏰ 7 days left to grab early bird pricing',bodyNotes:'Scarcity email. Show price difference. Strong CTA.',owner:'Marketing Team',audienceSegments:['all-delegates'],status:'sent',statusLog:[{status:'sent',timestamp:'2025-02-27T09:00:00Z'}],createdAt:'2025-01-18T09:00:00Z',updatedAt:'2025-01-18T09:00:00Z'},
+  {id:'s15',title:'Early Bird Closing — 48 Hours',type:'email',channel:'Mailchimp',scheduledDate:makeDate(-37),scheduledTime:'12:00',subjectLine:'LAST CHANCE: Early bird closes in 48 hours',bodyNotes:'Final push. Subject line with urgency.',owner:'Marketing Team',audienceSegments:['all-delegates'],status:'sent',statusLog:[{status:'sent',timestamp:'2025-03-04T12:00:00Z'}],createdAt:'2025-01-18T09:00:00Z',updatedAt:'2025-01-18T09:00:00Z'},
+  {id:'s16',title:'Early Bird Social — Final Day',type:'social',channel:'Instagram',scheduledDate:makeDate(-35),scheduledTime:'08:00',subjectLine:'TODAY ONLY: Early bird ends at midnight',bodyNotes:'Story + feed post. Countdown sticker.',owner:'Social Media Manager',audienceSegments:['all-delegates'],status:'sent',statusLog:[{status:'sent',timestamp:'2025-03-06T08:00:00Z'}],createdAt:'2025-01-20T09:00:00Z',updatedAt:'2025-01-20T09:00:00Z'},
+
+  // Sponsor & VIP communications
+  {id:'s17',title:'Sponsor Onboarding Pack',type:'email',channel:'Direct Email',scheduledDate:makeDate(-55),scheduledTime:'10:00',subjectLine:'Welcome to the team — your sponsor onboarding pack',bodyNotes:'Deliverables checklist, artwork specs, contact directory.',owner:'Sponsorship Manager',audienceSegments:['sponsors'],status:'sent',statusLog:[{status:'sent',timestamp:'2025-02-14T10:00:00Z'}],createdAt:'2025-01-15T09:00:00Z',updatedAt:'2025-01-15T09:00:00Z'},
+  {id:'s18',title:'VIP Invitation Email',type:'email',channel:'Direct Email',scheduledDate:makeDate(-50),scheduledTime:'09:00',subjectLine:`Exclusive invitation — ${CFG.eventName} VIP experience`,bodyNotes:'VIP lounge, priority seating, networking dinner invite.',owner:'Delegate Experience Lead',audienceSegments:['vip'],status:'sent',statusLog:[{status:'sent',timestamp:'2025-02-19T09:00:00Z'}],createdAt:'2025-01-15T09:00:00Z',updatedAt:'2025-01-15T09:00:00Z'},
+  {id:'s19',title:'Speaker Green Room Info Pack',type:'email',channel:'Direct Email',scheduledDate:makeDate(-30),scheduledTime:'09:00',subjectLine:'Everything you need to know — speaker info for day',bodyNotes:'AV specs, run of show, green room location, contacts.',owner:'Speaker Manager',audienceSegments:['speakers'],status:'approved',statusLog:[{status:'draft',timestamp:'2025-01-20T09:00:00Z'},{status:'approved',timestamp:'2025-02-10T09:00:00Z'}],createdAt:'2025-01-20T09:00:00Z',updatedAt:'2025-02-10T09:00:00Z'},
+
+  // T-30 countdown
+  {id:'s20',title:'T-30 Countdown Email',type:'email',channel:'Mailchimp',scheduledDate:makeDate(-30),scheduledTime:'09:00',subjectLine:`30 days to go — ${CFG.eventName} is nearly here!`,bodyNotes:'Programme preview, featured sessions, travel info.',owner:'Marketing Team',audienceSegments:['all-delegates'],status:'approved',statusLog:[{status:'draft',timestamp:'2025-01-25T09:00:00Z'},{status:'approved',timestamp:'2025-02-15T09:00:00Z'}],createdAt:'2025-01-25T09:00:00Z',updatedAt:'2025-02-15T09:00:00Z'},
+  {id:'s21',title:'T-30 Social Campaign Starts',type:'social',channel:'LinkedIn/Instagram/Twitter',scheduledDate:makeDate(-30),scheduledTime:'10:00',subjectLine:'30 days! 🎉 A countdown series begins',bodyNotes:'First of 30 daily/weekly countdown posts. Feature speakers.',owner:'Social Media Manager',audienceSegments:['all-delegates'],status:'approved',statusLog:[{status:'draft',timestamp:'2025-01-25T09:00:00Z'},{status:'approved',timestamp:'2025-02-20T09:00:00Z'}],createdAt:'2025-01-25T09:00:00Z',updatedAt:'2025-02-20T09:00:00Z'},
+
+  // Internal updates
+  {id:'s22',title:'Internal Team Brief — Month 1',type:'internal',channel:'Slack #events',scheduledDate:makeDate(-75),scheduledTime:'09:00',subjectLine:'Team brief — event planning update W1',bodyNotes:'Status update on registrations, sponsors confirmed, outstanding actions.',owner:'Event Director',audienceSegments:['internal'],status:'sent',statusLog:[{status:'sent',timestamp:'2025-01-24T09:00:00Z'}],createdAt:'2025-01-05T09:00:00Z',updatedAt:'2025-01-05T09:00:00Z'},
+  {id:'s23',title:'Internal Team Brief — Month 2',type:'internal',channel:'Slack #events',scheduledDate:makeDate(-45),scheduledTime:'09:00',subjectLine:'Team brief — 6 weeks to go',bodyNotes:'Detailed rundown of all streams. Flag any risks.',owner:'Event Director',audienceSegments:['internal'],status:'sent',statusLog:[{status:'sent',timestamp:'2025-02-24T09:00:00Z'}],createdAt:'2025-01-10T09:00:00Z',updatedAt:'2025-01-10T09:00:00Z'},
+  {id:'s24',title:'Internal Team Brief — Final Month',type:'internal',channel:'Slack #events',scheduledDate:makeDate(-28),scheduledTime:'09:00',subjectLine:'Final month brief — all hands on deck',bodyNotes:'Full team RACI, day-of responsibilities, emergency contacts.',owner:'Event Director',audienceSegments:['internal'],status:'approved',statusLog:[{status:'draft',timestamp:'2025-02-01T09:00:00Z'},{status:'approved',timestamp:'2025-02-18T09:00:00Z'}],createdAt:'2025-02-01T09:00:00Z',updatedAt:'2025-02-18T09:00:00Z'},
+
+  // T-14
+  {id:'s25',title:'T-14 Countdown Email',type:'email',channel:'Mailchimp',scheduledDate:makeDate(-14),scheduledTime:'09:00',subjectLine:'Two weeks to go! Full speaker lineup inside',bodyNotes:'Full programme released. App download CTA. Travel reminder.',owner:'Marketing Team',audienceSegments:['all-delegates'],status:'approved',statusLog:[{status:'draft',timestamp:'2025-02-01T09:00:00Z'},{status:'review',timestamp:'2025-02-20T09:00:00Z'},{status:'approved',timestamp:'2025-03-01T09:00:00Z'}],createdAt:'2025-02-01T09:00:00Z',updatedAt:'2025-03-01T09:00:00Z'},
+  {id:'s26',title:'T-14 Social Feature — Top Session',type:'social',channel:'LinkedIn',scheduledDate:makeDate(-14),scheduledTime:'10:00',subjectLine:'Feature: Why this session is unmissable',bodyNotes:'Long-form post featuring one keynote. Drive reg.',owner:'Content Manager',audienceSegments:['all-delegates'],status:'approved',statusLog:[{status:'draft',timestamp:'2025-02-05T09:00:00Z'},{status:'approved',timestamp:'2025-03-01T09:00:00Z'}],createdAt:'2025-02-05T09:00:00Z',updatedAt:'2025-03-01T09:00:00Z'},
+  {id:'s27',title:'Media Briefing Note — T-14',type:'press',channel:'Direct to Press Contacts',scheduledDate:makeDate(-14),scheduledTime:'08:00',subjectLine:'Press briefing — programme and speaker previews',bodyNotes:'Programme overview, interview requests, embargo dates.',owner:'PR Manager',audienceSegments:['media'],status:'review',statusLog:[{status:'draft',timestamp:'2025-02-10T09:00:00Z'},{status:'review',timestamp:'2025-03-01T09:00:00Z'}],createdAt:'2025-02-10T09:00:00Z',updatedAt:'2025-03-01T09:00:00Z'},
+
+  // T-7
+  {id:'s28',title:'T-7 Countdown Email',type:'email',channel:'Mailchimp',scheduledDate:makeDate(-7),scheduledTime:'09:00',subjectLine:'One week to go — your event essentials',bodyNotes:'Venue info, schedule, app download, networking tips.',owner:'Marketing Team',audienceSegments:['all-delegates'],status:'review',statusLog:[{status:'draft',timestamp:'2025-02-10T09:00:00Z'},{status:'review',timestamp:'2025-03-05T09:00:00Z'}],createdAt:'2025-02-10T09:00:00Z',updatedAt:'2025-03-05T09:00:00Z'},
+  {id:'s29',title:'T-7 App Download Push',type:'push',channel:'Event App',scheduledDate:makeDate(-7),scheduledTime:'14:00',subjectLine:'Download the app before next week!',bodyNotes:'Feature personalised schedule builder. Push notification.',owner:'Tech Lead',audienceSegments:['all-delegates'],status:'review',statusLog:[{status:'draft',timestamp:'2025-02-15T09:00:00Z'},{status:'review',timestamp:'2025-03-06T09:00:00Z'}],createdAt:'2025-02-15T09:00:00Z',updatedAt:'2025-03-06T09:00:00Z'},
+  {id:'s30',title:'Sponsor Final Deliverables Reminder',type:'email',channel:'Direct Email',scheduledDate:makeDate(-7),scheduledTime:'10:00',subjectLine:'Final reminder — outstanding deliverables due',bodyNotes:'Chase any outstanding artwork, logos, exhibition stand details.',owner:'Sponsorship Manager',audienceSegments:['sponsors'],status:'draft',statusLog:[{status:'draft',timestamp:'2025-02-15T09:00:00Z'}],createdAt:'2025-02-15T09:00:00Z',updatedAt:'2025-02-15T09:00:00Z'},
+
+  // Day before
+  {id:'s31',title:'Day Before Email',type:'email',channel:'Mailchimp',scheduledDate:makeDate(-1),scheduledTime:'14:00',subjectLine:'See you tomorrow at '+CFG.eventName+' 🎉',bodyNotes:'Final logistics, doors open time, what to bring.',owner:'Marketing Team',audienceSegments:['all-delegates'],status:'review',statusLog:[{status:'draft',timestamp:'2025-02-20T09:00:00Z'},{status:'review',timestamp:'2025-03-08T09:00:00Z'}],createdAt:'2025-02-20T09:00:00Z',updatedAt:'2025-03-08T09:00:00Z'},
+  {id:'s32',title:'Day Before Speaker Reminder',type:'sms',channel:'SMS Platform',scheduledDate:makeDate(-1),scheduledTime:'15:00',subjectLine:'Reminder: Your session at '+CFG.eventName+' tomorrow',bodyNotes:'SMS to all speakers. Stage, check-in time, contact.',owner:'Speaker Manager',audienceSegments:['speakers'],status:'draft',statusLog:[{status:'draft',timestamp:'2025-02-20T09:00:00Z'}],createdAt:'2025-02-20T09:00:00Z',updatedAt:'2025-02-20T09:00:00Z'},
+
+  // Day of
+  {id:'s33',title:'Good Morning Social Post',type:'social',channel:'All Social Channels',scheduledDate:makeDate(0),scheduledTime:'07:30',subjectLine:'The day is finally here! 🎉 '+CFG.eventName+' is live!',bodyNotes:'Hype post. Tag venue. #Hashtag',owner:'Social Media Manager',audienceSegments:['all-delegates'],status:'draft',statusLog:[{status:'draft',timestamp:'2025-02-25T09:00:00Z'}],createdAt:'2025-02-25T09:00:00Z',updatedAt:'2025-02-25T09:00:00Z'},
+  {id:'s34',title:'Live Event Website Update',type:'website',channel:'Event Website',scheduledDate:makeDate(0),scheduledTime:'09:00',subjectLine:'We\'re LIVE — see you in the room!',bodyNotes:'Banner update, live stream link, real-time schedule.',owner:'Web Team',audienceSegments:['all-delegates'],status:'draft',statusLog:[{status:'draft',timestamp:'2025-02-25T09:00:00Z'}],createdAt:'2025-02-25T09:00:00Z',updatedAt:'2025-02-25T09:00:00Z'},
+
+  // Post event
+  {id:'s35',title:'Thank You Email — All Delegates',type:'email',channel:'Mailchimp',scheduledDate:makeDate(1),scheduledTime:'16:00',subjectLine:'Thank you for joining us at '+CFG.eventName,bodyNotes:'Gratitude, session recordings link, survey, next event dates.',owner:'Marketing Team',audienceSegments:['all-delegates'],status:'draft',statusLog:[{status:'draft',timestamp:'2025-03-01T09:00:00Z'}],createdAt:'2025-03-01T09:00:00Z',updatedAt:'2025-03-01T09:00:00Z'},
+  {id:'s36',title:'Post-Event Press Release',type:'press',channel:'PR Newswire',scheduledDate:makeDate(2),scheduledTime:'09:00',subjectLine:`${CFG.eventName} brings together [X] attendees`,bodyNotes:'Attendance numbers, highlights, quotes from speakers and sponsors.',owner:'PR Manager',audienceSegments:['media'],status:'draft',statusLog:[{status:'draft',timestamp:'2025-03-01T09:00:00Z'}],createdAt:'2025-03-01T09:00:00Z',updatedAt:'2025-03-01T09:00:00Z'},
+  {id:'s37',title:'Post-Event Social Highlights',type:'social',channel:'All Social Channels',scheduledDate:makeDate(2),scheduledTime:'10:00',subjectLine:'Highlights from an incredible day at '+CFG.eventName,bodyNotes:'Photo gallery post. Best quotes. Tag speakers and sponsors.',owner:'Social Media Manager',audienceSegments:['all-delegates'],status:'draft',statusLog:[{status:'draft',timestamp:'2025-03-01T09:00:00Z'}],createdAt:'2025-03-01T09:00:00Z',updatedAt:'2025-03-01T09:00:00Z'},
+  {id:'s38',title:'Sponsor Thank You Pack',type:'email',channel:'Direct Email',scheduledDate:makeDate(3),scheduledTime:'10:00',subjectLine:'Thank you — '+CFG.eventName+' post-event sponsor report',bodyNotes:'Attendance stats, brand exposure metrics, next year invite.',owner:'Sponsorship Manager',audienceSegments:['sponsors'],status:'draft',statusLog:[{status:'draft',timestamp:'2025-03-01T09:00:00Z'}],createdAt:'2025-03-01T09:00:00Z',updatedAt:'2025-03-01T09:00:00Z'},
+  {id:'s39',title:'Delegate Survey',type:'email',channel:'Mailchimp',scheduledDate:makeDate(3),scheduledTime:'11:00',subjectLine:'We\'d love your feedback on '+CFG.eventName,bodyNotes:'Short survey link. 5 mins max. Prize incentive.',owner:'Marketing Team',audienceSegments:['all-delegates'],status:'draft',statusLog:[{status:'draft',timestamp:'2025-03-01T09:00:00Z'}],createdAt:'2025-03-01T09:00:00Z',updatedAt:'2025-03-01T09:00:00Z'},
+  {id:'s40',title:'Recordings Available Announcement',type:'email',channel:'Mailchimp',scheduledDate:makeDate(7),scheduledTime:'09:00',subjectLine:'Your session recordings from '+CFG.eventName+' are ready',bodyNotes:'All recordings now live. Members-only or open access. Link to portal.',owner:'Content Manager',audienceSegments:['all-delegates'],status:'draft',statusLog:[{status:'draft',timestamp:'2025-03-05T09:00:00Z'}],createdAt:'2025-03-05T09:00:00Z',updatedAt:'2025-03-05T09:00:00Z'},
+  // Extra items
+  {id:'s41',title:'T-21 Feature Article — Speaker Preview',type:'newsletter',channel:'Monthly Newsletter',scheduledDate:makeDate(-21),scheduledTime:'09:00',subjectLine:'Meet the speakers shaping '+CFG.eventName,bodyNotes:'In-depth feature on top 5 sessions. Drive last-minute reg.',owner:'Content Manager',audienceSegments:['all-delegates'],status:'draft',statusLog:[{status:'draft',timestamp:'2025-02-20T09:00:00Z'}],createdAt:'2025-02-20T09:00:00Z',updatedAt:'2025-02-20T09:00:00Z'},
+  {id:'s42',title:'Internal Volunteer Briefing',type:'internal',channel:'Email + Slack',scheduledDate:makeDate(-5),scheduledTime:'09:00',subjectLine:'Volunteer briefing — your role on event day',bodyNotes:'Individual role packs, team leads, radio allocation, meeting points.',owner:'Operations Manager',audienceSegments:['internal'],status:'draft',statusLog:[{status:'draft',timestamp:'2025-03-01T09:00:00Z'}],createdAt:'2025-03-01T09:00:00Z',updatedAt:'2025-03-01T09:00:00Z'},
+  {id:'s43',title:'Website Agenda Page Live',type:'website',channel:'Event Website',scheduledDate:makeDate(-21),scheduledTime:'10:00',subjectLine:'Full agenda now live on website',bodyNotes:'Publish full session schedule. All speakers, room locations, timings.',owner:'Web Team',audienceSegments:['all-delegates'],status:'review',statusLog:[{status:'draft',timestamp:'2025-02-20T09:00:00Z'},{status:'review',timestamp:'2025-03-02T09:00:00Z'}],createdAt:'2025-02-20T09:00:00Z',updatedAt:'2025-03-02T09:00:00Z'},
+  {id:'s44',title:'VIP Pre-Event Dinner Invite',type:'email',channel:'Direct Email',scheduledDate:makeDate(-10),scheduledTime:'10:00',subjectLine:'You\'re invited — exclusive pre-event dinner',bodyNotes:'Networking dinner details. RSVP link. Dress code.',owner:'Delegate Experience Lead',audienceSegments:['vip','speakers'],status:'draft',statusLog:[{status:'draft',timestamp:'2025-02-25T09:00:00Z'}],createdAt:'2025-02-25T09:00:00Z',updatedAt:'2025-02-25T09:00:00Z'}
+];
+
+// ════════════════════════════════════════════════════════
+// KEYBOARD SHORTCUTS
+// ════════════════════════════════════════════════════════
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    ['commsModal','segmentModal','templateModal'].forEach(id=>{
+      const el=document.getElementById(id);
+      if(el&&el.style.display!=='none') closeModal(id);
+    });
+  }
+});
+
+// ════════════════════════════════════════════════════════
+// START
+// ════════════════════════════════════════════════════════
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,108 @@
+{
+    "slug": "comms-timeline",
+    "name": "Communications Timeline",
+    "version": "1.0.0",
+    "description": "The marketing control room for your event. Plan and visualise all outbound communications — email campaigns, social posts, press releases, sponsor announcements and speaker reveals — on a visual calendar. Includes audience segmentation, message templates, approval workflow, and ecosystem auto-suggestions from Speaker Programme and Sponsor Deliverables.",
+    "category": "marketing",
+    "difficulty": "intermediate",
+    "requires_backend": false,
+    "is_published": true,
+    "author": "Visual Hive",
+    "source_repo": "https://github.com/Visual-Hive/eventhive-tool-comms-timeline",
+    "tool_file": "tool.html",
+    "config_schema": {
+        "sections": [
+            {
+                "id": "branding",
+                "title": "Branding",
+                "description": "Customise to match your event brand.",
+                "fields": [
+                    {
+                        "id": "companyName",
+                        "type": "text",
+                        "label": "Company / Organisation Name",
+                        "placeholder": "e.g. TechSummit Events",
+                        "required": true,
+                        "default": "My Organisation"
+                    },
+                    {
+                        "id": "primaryColor",
+                        "type": "color",
+                        "label": "Primary Brand Colour",
+                        "default": "#7C3AED"
+                    }
+                ]
+            },
+            {
+                "id": "event",
+                "title": "Event Details",
+                "description": "Set your event details for context across the tool.",
+                "fields": [
+                    {
+                        "id": "eventName",
+                        "type": "text",
+                        "label": "Event Name",
+                        "placeholder": "e.g. TechSummit 2026",
+                        "required": true,
+                        "default": "My Event"
+                    },
+                    {
+                        "id": "eventDate",
+                        "type": "text",
+                        "label": "Event Date",
+                        "placeholder": "e.g. 12–13 June 2026",
+                        "default": ""
+                    },
+                    {
+                        "id": "eventSlug",
+                        "type": "text",
+                        "label": "Event Slug (for ecosystem links)",
+                        "placeholder": "e.g. techsummit-2026",
+                        "description": "Used to link with Speaker Programme and Sponsor Deliverables data.",
+                        "default": "my-event"
+                    }
+                ]
+            },
+            {
+                "id": "channels",
+                "title": "Communication Channels",
+                "description": "Define the channels used for your event communications.",
+                "fields": [
+                    {
+                        "id": "defaultChannels",
+                        "type": "json",
+                        "label": "Default Channels",
+                        "description": "List of communication channels available.",
+                        "default": [
+                            "Email",
+                            "Social Media",
+                            "Press Release",
+                            "Internal",
+                            "SMS",
+                            "Newsletter",
+                            "Website",
+                            "App Push"
+                        ]
+                    }
+                ]
+            }
+        ]
+    },
+    "default_config": {
+        "companyName": "My Organisation",
+        "primaryColor": "#7C3AED",
+        "eventName": "My Event",
+        "eventDate": "",
+        "eventSlug": "my-event",
+        "defaultChannels": [
+            "Email",
+            "Social Media",
+            "Press Release",
+            "Internal",
+            "SMS",
+            "Newsletter",
+            "Website",
+            "App Push"
+        ]
+    }
+}
